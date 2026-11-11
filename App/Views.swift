@@ -115,16 +115,6 @@ struct WorkoutView: View {
                 Text("Keep holding to exit").font(.system(size: 13, weight: .semibold)).foregroundStyle(t)
                     .opacity(session.hold > 0.05 ? 1 : 0).padding(.leading, 100)
                     .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 52)
-
-                Button { session.advance() } label: {
-                    Image(systemName: session.isLast ? "checkmark" : "arrow.right")
-                        .font(.system(size: 28, weight: .semibold)).frame(width: 76, height: 76)
-                }
-                .accessibilityLabel(session.isLast ? "Finish workout" : "Next")
-                .buttonStyle(.plain)
-                .glassEffect(.regular.tint(t.opacity(0.30)).interactive(), in: .circle)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(.trailing, 20).padding(.bottom, 26)
             }
             .animation(.smooth(duration: 0.45), value: session.index)
         }
