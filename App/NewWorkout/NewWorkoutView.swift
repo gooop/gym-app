@@ -28,7 +28,7 @@ struct NewWorkoutView: View {
     @State private var editing: Int?
     @State private var pending: Exercise? // set while asking about rest
     @State private var rest = 60
-    @State private var gap: ReorderDifference<Exercise.ID, ReorderableSingleCollectionIdentifier>.Destination.Position? // where a dragged row would land
+    @State private var tickHeight = 0.0 // drag height of the last reorder haptic
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -69,8 +69,12 @@ struct NewWorkoutView: View {
                 .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { difference in
                     withAnimation { items.move(ids: difference.sources, before: difference.destination.position) }
                 }
-                .onDropSessionUpdated { gap = $0.reorderDestination(for: Exercise.self)?.position }
-                .sensoryFeedback(.selection, trigger: gap) { _, new in new != nil } // a tick each time the dragged row passes another row
+                .onDropSessionUpdated { session in // outside the container: inside, it does not fire, and reorderDestination is nil here
+                    if session.phase == .entering || abs(session.location.y - tickHeight) >= 82 { // 82: row height 72 + spacing 10
+                        tickHeight = session.location.y
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: tickHeight) // a tick on lift, then one for each row passed
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 20)
             }
             .scrollIndicators(.hidden)
