@@ -40,6 +40,7 @@ struct HoldToExit: View {
                 .glassEffect(.regular, in: .circle)
                 .accessibilityLabel("Hold for half a second to \(purpose)") // holdSeconds, in words
                 .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, action) // VoiceOver double-tap sends a tap, not a hold
                 .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { down in
                     holding = down
                     timer?.cancel()
