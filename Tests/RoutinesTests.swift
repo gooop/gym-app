@@ -13,4 +13,22 @@ struct RoutineTests {
         let restLast = Routine(name: "T", exercises: [Exercise(name: "A", timeSecs: 30, restSecs: 60)])
         #expect(restLast.estMinutes == 1) // 30s: the rest after the last set does not count
     }
+
+    @Test func previewJoinsExerciseNames() {
+        let routine = Routine(name: "T", exercises: [hang, Exercise(name: "Squat", reps: 5)])
+        #expect(routine.preview == "Hangboard · Squat")
+    }
+
+    @Test func estimateIsAtLeastOneMinute() {
+        #expect(Routine(name: "T", exercises: [Exercise(name: "A", timeSecs: 5)]).estMinutes == 1)
+        #expect(Routine(name: "T", exercises: []).estMinutes == 1)
+    }
+
+    /// The estimate and expand() each know that the last rest is dropped; this keeps them the same.
+    @Test func estimateAgreesWithTheExpandedSteps() {
+        let exercises = [hang, Exercise(name: "A", reps: 5, restSecs: 100, sets: 4), hang]
+        let seconds = expand(exercises).reduce(0) { $0 + ($1.secs > 0 ? $1.secs : repSeconds) }
+        #expect(seconds == 815)
+        #expect(Routine(name: "T", exercises: exercises).estMinutes == 14)
+    }
 }

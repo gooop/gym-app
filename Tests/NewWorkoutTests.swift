@@ -32,6 +32,45 @@ struct DraftTests {
         items.move(ids: [third.id], before: .end)
         #expect(items.map(\.name) == ["A", "B", "C"])
     }
+
+    @Test func draftRejectsBlankNameAndBadReps() {
+        var draft = Draft(); draft.name = "  "; draft.reps = "5"
+        #expect(draft.exercise == nil)
+        draft.name = " Squat "
+        #expect(draft.exercise?.name == "Squat")
+        #expect(draft.exercise?.sets == 1) // no sets typed
+        for bad in ["", "0", "-3", "abc"] {
+            draft.reps = bad
+            #expect(draft.exercise == nil)
+        }
+    }
+
+    @Test func timedDraftIgnoresReps() {
+        var draft = Draft(); draft.name = "Plank"; draft.timed = true; draft.secs = 90; draft.reps = "abc"
+        #expect(draft.exercise?.timeSecs == 90 && draft.exercise?.reps == 0)
+    }
+
+    @Test func draftFromAnExerciseFillsTheForm() {
+        let reps = Draft(Exercise(name: "Squat", reps: 5))
+        #expect(reps.name == "Squat" && !reps.timed && reps.reps == "5" && reps.sets == "" && reps.secs == 30)
+        let timed = Draft(hang)
+        #expect(timed.timed && timed.secs == 30 && timed.reps == "" && timed.sets == "3")
+        #expect(timed.exercise?.timeSecs == 30 && timed.exercise?.sets == 3)
+    }
+
+    @MainActor @Test func rowDetailListsAmountSetsAndRest() {
+        #expect(ExerciseRow(exercise: hang) {}.detail == "30 sec · 3 sets · rest 15 sec")
+        #expect(ExerciseRow(exercise: Exercise(name: "A", reps: 10)) {}.detail == "10 reps · 1 set")
+    }
+
+    @Test func moveKeepsTheGivenOrderAndAppendsWhenTheTargetIsGone() {
+        let all = ["A", "B", "C", "D"].map { Exercise(name: $0) }
+        var items = all
+        items.move(ids: [all[3].id, all[1].id], before: .before(all[0].id))
+        #expect(items.map(\.name) == ["D", "B", "A", "C"])
+        items.move(ids: [all[0].id], before: .before(UUID()))
+        #expect(items.map(\.name) == ["D", "B", "C", "A"])
+    }
 }
 
 @MainActor struct SaveTests {
@@ -54,5 +93,13 @@ struct DraftTests {
         let routine = try #require(try open().fetch(FetchDescriptor<Routine>()).first)
         #expect(routine.exercises.map(\.name) == ["Hangboard", "x"])
         #expect(routine.exercises[0].restSecs == 15)
+    }
+
+    @Test func saveTrimsTheNameAndRejectsABlankOne() throws {
+        let context = ModelContext(container)
+        #expect(!save("   ", [hang], in: context))
+        #expect(save("  Legs ", [hang], in: context))
+        #expect(!save("Legs", [hang], in: context))
+        #expect(try context.fetch(FetchDescriptor<Routine>()).map(\.name).filter { $0.contains("Legs") } == ["Legs"])
     }
 }
