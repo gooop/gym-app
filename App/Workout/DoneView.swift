@@ -74,6 +74,14 @@ struct DoneView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity) // the full screen, for the confetti
         .coordinateSpace(.named("done"))
+        .sensoryFeedback(trigger: phase) { _, phase in // one for each beat: the flood, the check mark, the burst
+            switch phase {
+            case .flood: .impact(weight: .heavy)
+            case .check: .impact(flexibility: .rigid)
+            case .burst: .success
+            default: nil
+            }
+        }
         .task {
             // Reduce Motion goes directly to the end: no flood, no confetti.
             for next in Phase.allCases.dropFirst() where !reduceMotion || next >= .burst {
