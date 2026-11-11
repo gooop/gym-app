@@ -1,0 +1,30 @@
+name: GymApp
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget: { iOS: "26.0" }
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  GymApp:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.GymApp
+  GymAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: GymApp }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.GymAppTests
+schemes:
+  GymApp:
+    build: { targets: { GymApp: all } }
+    test: { targets: [GymAppTests] }
