@@ -135,7 +135,7 @@ struct StageCard: View {
     let remaining: Double
     let tint: Color
     // One linear animation per step (see .id below): smooth, and never retargeted by ticks.
-    @State private var drained = false
+    @State private var filled = false
 
     var chip: String {
         if step.kind == .rest, let next {
@@ -154,10 +154,11 @@ struct StageCard: View {
             if step.secs > 0 {
                 ZStack {
                     Circle().stroke(Color(.systemFill), lineWidth: 14)
-                    Circle().trim(from: 0, to: drained ? 0 : 1)
-                        .stroke(tint, style: StrokeStyle(lineWidth: 14, lineCap: .butt))
+                    Circle().trim(from: 0, to: filled ? 1 : 0)
+                        .stroke(tint, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                        .animation(.linear(duration: Double(step.secs)), value: drained)
+                        .animation(.linear(duration: Double(step.secs)), value: filled)
+                        .opacity(filled ? 1 : 0) // not animated: hides the round-cap dot while empty
                     VStack(spacing: 2) {
                         Text(clock(remaining)).font(.system(size: 68, weight: .light)).monospacedDigit().tracking(-2)
                         Text(step.kind == .rest ? "rest remaining" : "remaining")
@@ -177,7 +178,7 @@ struct StageCard: View {
         .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 24)
         .frame(maxWidth: .infinity).frame(height: 388)
         .card(38)
-        .onAppear { drained = true }
+        .onAppear { filled = true }
     }
 }
 
@@ -209,8 +210,9 @@ struct HoldToExit: View {
 
     var body: some View {
         ZStack {
-            Circle().trim(from: 0, to: holding ? 1 : 0).stroke(tint, lineWidth: 5).rotationEffect(.degrees(-90))
+            Circle().trim(from: 0, to: holding ? 1 : 0).stroke(tint, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
                 .animation(holding ? .linear(duration: holdSeconds) : .easeOut(duration: 0.2), value: holding)
+                .opacity(holding ? 1 : 0) // not animated: hides the round-cap dot at rest
             Image(systemName: "xmark").font(.system(size: 20, weight: .bold)).frame(width: 60, height: 60)
                 .glassEffect(.regular, in: .circle)
                 .accessibilityLabel("Hold for 1.5 seconds to exit workout")
