@@ -40,6 +40,11 @@ struct ModelTests {
         #expect(spoken(24) == "24 sec")
     }
 
+    @Test func wordsDropZeroParts() {
+        #expect(words(204).contains("3") && words(204).contains("24")) // the unit words depend on the locale
+        #expect(!words(180).contains("0"))
+    }
+
     @Test func moveBeforeAndToEnd() {
         let (first, second, third) = (Exercise(name: "A"), Exercise(name: "B"), Exercise(name: "C"))
         var items = [first, second, third]

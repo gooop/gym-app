@@ -76,6 +76,11 @@ func spoken(_ secs: Int) -> String {
     [(secs / 60, "min"), (secs % 60, "sec")].filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: " ")
 }
 
+/// "3 minutes, 24 seconds", for a screen reader.
+func words(_ secs: Int) -> String {
+    Duration.seconds(secs).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
+}
+
 func estMinutes(_ steps: [Step]) -> Int {
     let total = steps.reduce(0) { $0 + ($1.secs > 0 ? $1.secs : repSeconds) }
     return max(1, Int((Double(total) / 60).rounded()))

@@ -191,7 +191,6 @@ struct StageCard: View {
                     }
                 }
                 .frame(width: 232, height: 232).padding(7)
-                .accessibilityElement(children: .combine).accessibilityLabel("Time remaining")
             } else {
                 VStack(spacing: 0) {
                     Text("\(step.reps)").font(.system(size: 156, weight: .ultraLight)).monospacedDigit().tracking(-6)
@@ -202,6 +201,12 @@ struct StageCard: View {
         }
         .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 24)
         .tallCard()
+        // One element: a screen reader cannot swipe the card, and the clock text alone reads badly.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(step.name), \(chip)")
+        .accessibilityValue(step.secs > 0 ? "\(words(Int(remaining))) remaining" : "\(step.reps) reps")
+        .accessibilityAddTraits(step.secs > 0 ? .updatesFrequently : [])
+        .accessibilityAction(named: "Next step", onSwipe)
         .offset(x: drag).rotationEffect(.degrees(drag / 40)).opacity(flung ? 0 : 1)
         .gesture(
             DragGesture()
@@ -235,11 +240,13 @@ struct UpcomingRow: View {
             }
             Spacer(minLength: 0)
             Text(step.secs > 0 ? clock(Double(step.secs)) : "×\(step.reps)")
+                .accessibilityLabel(step.secs > 0 ? words(step.secs) : "\(step.reps) reps")
                 .font(.system(size: 22, weight: .light)).monospacedDigit()
                 .foregroundStyle(rest ? Color.green : .primary.opacity(0.85))
         }
         .padding(.horizontal, 22).frame(height: 72)
         .card(26)
+        .accessibilityElement(children: .combine)
     }
 }
 
