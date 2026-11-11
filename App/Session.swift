@@ -6,7 +6,7 @@ final class Session {
     enum Screen { case list, workout, done, new }
 
     private(set) var screen = Screen.list
-    private(set) var routines = Routine.all
+    private(set) var routines: [Routine] = []
     private(set) var routine: Routine?
     private(set) var steps: [Step] = []
     private(set) var index = 0
@@ -40,7 +40,7 @@ final class Session {
     func save(_ name: String, _ groups: [Group]) -> Bool {
         let n = name.trimmingCharacters(in: .whitespaces)
         guard !n.isEmpty, !routines.contains(where: { $0.name == n }) else { return false }
-        routines.append(Routine(id: UUID().uuidString, name: n, groups: groups))
+        routines.append(Routine(name: n, groups: groups))
         screen = .list
         return true
     }

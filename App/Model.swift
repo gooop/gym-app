@@ -13,7 +13,7 @@ struct Group: Identifiable, Sendable {
 }
 
 struct Routine: Identifiable, Sendable {
-    var id: String
+    var id = UUID()
     var name: String
     var groups: [Group]
 
@@ -61,46 +61,6 @@ func spoken(_ secs: Int) -> String {
 func estMinutes(_ steps: [Step]) -> Int {
     let total = steps.reduce(0) { $0 + ($1.secs > 0 ? $1.secs : repSeconds) }
     return max(1, Int((Double(total) / 60).rounded()))
-}
-
-extension Routine {
-    static let all: [Routine] = [
-        Routine(id: "climb", name: "Climbing Warmup", groups: [
-            Group(name: "Hangboard", timeSecs: 30, restSecs: 15, sets: 3),
-            Group(name: "Step calf raises", reps: 12),
-            Group(name: "Horse stance squats", reps: 10),
-            Group(name: "Jefferson curl", reps: 8),
-            Group(name: "Long lunge pulse", reps: 12)]),
-        Routine(id: "upper", name: "Upper Body Lifting", groups: [
-            Group(name: "Bench Press", reps: 8, restSecs: 180, sets: 3),
-            Group(name: "Tricep cable pull", reps: 12, restSecs: 180, sets: 3),
-            Group(name: "Overhead press", reps: 8, restSecs: 180, sets: 3),
-            Group(name: "Seated cable row", reps: 10, restSecs: 180, sets: 3)]),
-        Routine(id: "pull", name: "Pull Day", groups: [
-            Group(name: "Pull-ups", reps: 6, restSecs: 150, sets: 4),
-            Group(name: "Barbell row", reps: 8, restSecs: 120, sets: 3),
-            Group(name: "Face pull", reps: 15, restSecs: 60, sets: 3),
-            Group(name: "Bicep curl", reps: 12, restSecs: 60, sets: 3)]),
-        Routine(id: "lower", name: "Lower Body", groups: [
-            Group(name: "Back squat", reps: 5, restSecs: 180, sets: 4),
-            Group(name: "Romanian deadlift", reps: 8, restSecs: 150, sets: 3),
-            Group(name: "Walking lunges", reps: 12, restSecs: 90, sets: 3),
-            Group(name: "Standing calf raise", reps: 15, restSecs: 60, sets: 3)]),
-        Routine(id: "core", name: "Core Circuit", groups: [
-            Group(name: "Plank", timeSecs: 45, restSecs: 15, sets: 3),
-            Group(name: "Dead bug", reps: 12, restSecs: 30, sets: 3),
-            Group(name: "Hanging knee raise", reps: 10, restSecs: 45, sets: 3),
-            Group(name: "Side plank", timeSecs: 30, restSecs: 15, sets: 2)]),
-        Routine(id: "finger", name: "Finger Strength", groups: [
-            Group(name: "Max hang", timeSecs: 10, restSecs: 120, sets: 5),
-            Group(name: "Pinch hold", timeSecs: 20, restSecs: 60, sets: 3),
-            Group(name: "Reverse wrist curl", reps: 15, restSecs: 45, sets: 3)]),
-        Routine(id: "cool", name: "Cooldown Stretch", groups: [
-            Group(name: "Doorway chest stretch", timeSecs: 30),
-            Group(name: "Pigeon pose", timeSecs: 45, restSecs: 10, sets: 2),
-            Group(name: "Hamstring fold", timeSecs: 30),
-            Group(name: "Cat-cow", reps: 10)]),
-    ]
 }
 
 /// Form state of the New Workout card.

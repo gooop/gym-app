@@ -19,7 +19,7 @@ struct ModelTests {
     }
 
     @Test func metaCountsExercisesAndMinutes() {
-        let r = Routine(id: "t", name: "T", groups: [hang] + (1...4).map { Group(name: "E\($0)", reps: 10) })
+        let r = Routine(name: "T", groups: [hang] + (1...4).map { Group(name: "E\($0)", reps: 10) })
         #expect(r.steps.count == 10) // 3 hangs + 3 rests + 4 rep exercises
         #expect(r.meta == "5 exercises · ~5 min") // 90s + 45s rest + 4×40s = 295s
     }
@@ -30,7 +30,7 @@ struct ModelTests {
 
     @Test func timedStepAdvancesWhenTimerEnds() {
         let s = Session()
-        s.start(Routine(id: "t", name: "T", groups: [hang])) // first step: 30s hang
+        s.start(Routine(name: "T", groups: [hang])) // first step: 30s hang
         s.tick(now: .now.addingTimeInterval(31))
         #expect(s.index == 1)
         s.exit()
@@ -38,7 +38,7 @@ struct ModelTests {
 
     @Test func remainingChangesOnlyOnWholeSeconds() {
         let s = Session()
-        s.start(Routine(id: "t", name: "T", groups: [hang])) // 30s hang
+        s.start(Routine(name: "T", groups: [hang])) // 30s hang
         s.tick(now: .now.addingTimeInterval(10.5))
         #expect(s.remaining == 20)
         s.tick(now: .now.addingTimeInterval(10.7))
@@ -48,7 +48,7 @@ struct ModelTests {
 
     @Test func lastStepFinishes() {
         let s = Session()
-        s.start(Routine(id: "t", name: "T", groups: [Group(name: "A", reps: 5)]))
+        s.start(Routine(name: "T", groups: [Group(name: "A", reps: 5)]))
         s.advance()
         #expect(s.screen == .done)
     }
