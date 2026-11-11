@@ -128,6 +128,7 @@ struct StageCard: View {
                         withAnimation(.smooth) { drag = 0 }
                         return
                     }
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred() // not sensoryFeedback: the card is removed after the fling
                     withAnimation(.easeIn(duration: 0.2)) { drag = end < 0 ? -500 : 500 } completion: {
                         flung = true // must render hidden before removal starts, or the leaving card snapshots as visible
                         Task { try? await Task.sleep(for: .milliseconds(50)); onSwipe() }
