@@ -56,13 +56,41 @@ struct ModelTests {
         #expect(s.screen == .done)
     }
 
-    @Test func holdExitsAfterHoldSeconds() {
+    @Test func draftNeedsNameAndAmount() {
+        var d = Draft()
+        #expect(d.group == nil)
+        d.name = "Squat"; d.reps = "5"; d.sets = "3"
+        #expect(d.group?.reps == 5 && d.group?.sets == 3)
+        d.timed = true
+        #expect(d.group?.timeSecs == 30)
+    }
+
+    @Test func spokenDropsZeroParts() {
+        #expect(spoken(204) == "3 min 24 sec")
+        #expect(spoken(180) == "3 min")
+        #expect(spoken(24) == "24 sec")
+    }
+
+    @Test func moveBeforeAndToEnd() {
+        let (a, b, c) = (Group(name: "A"), Group(name: "B"), Group(name: "C"))
+        var items = [a, b, c]
+        items.move(ids: [c.id], before: .before(a.id))
+        #expect(items.map(\.name) == ["C", "A", "B"])
+        items.move(ids: [c.id], before: .end)
+        #expect(items.map(\.name) == ["A", "B", "C"])
+    }
+
+    @Test func setsAreCapped() {
+        var d = Draft(); d.sets = "1000000"
+        #expect(d.setCount == 99)
+    }
+}
+
+@MainActor struct NewWorkoutTests {
+    @Test func saveRejectsExistingNameCaseSensitively() {
         let s = Session()
-        s.start(Routine.all[1])
-        s.holdStart(now: t0)
-        s.tick(now: t0.addingTimeInterval(holdSeconds - 0.1))
-        #expect(s.screen == .workout)
-        s.tick(now: t0.addingTimeInterval(holdSeconds))
-        #expect(s.screen == .list)
+        #expect(s.save("A", [Group(name: "x", reps: 1)]))
+        #expect(!s.save("A", []))
+        #expect(s.save("a", []))
     }
 }

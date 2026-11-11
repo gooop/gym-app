@@ -3,7 +3,8 @@ import Foundation
 let repSeconds = 40
 let holdSeconds = 0.5 // hold-to-exit duration
 
-struct Group: Sendable {
+struct Group: Identifiable, Sendable {
+    var id = UUID()
     var name: String
     var timeSecs = 0
     var reps = 0
@@ -52,6 +53,11 @@ func clock(_ seconds: Double) -> String {
     return "\(s / 60):" + String(format: "%02d", s % 60)
 }
 
+/// "3 min 24 sec"; a zero part is dropped.
+func spoken(_ secs: Int) -> String {
+    [(secs / 60, "min"), (secs % 60, "sec")].filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: " ")
+}
+
 func estMinutes(_ steps: [Step]) -> Int {
     let total = steps.reduce(0) { $0 + ($1.secs > 0 ? $1.secs : repSeconds) }
     return max(1, Int((Double(total) / 60).rounded()))
@@ -95,4 +101,29 @@ extension Routine {
             Group(name: "Hamstring fold", timeSecs: 30),
             Group(name: "Cat-cow", reps: 10)]),
     ]
+}
+
+/// Form state of the New Workout card.
+struct Draft: Equatable {
+    var name = ""
+    var timed = false
+    var secs = 30
+    var reps = ""
+    var sets = ""
+
+    init() {}
+    init(_ g: Group) {
+        name = g.name; timed = g.timeSecs > 0; secs = max(g.timeSecs, 30)
+        reps = g.reps > 0 ? String(g.reps) : ""; sets = g.sets > 1 ? String(g.sets) : ""
+    }
+
+    var setCount: Int { min(Int(sets) ?? 0, 99) } // expand() makes a step per set
+    /// nil until the name and the time or reps are valid.
+    var group: Group? {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return nil }
+        if timed { return Group(name: n, timeSecs: secs, sets: max(1, setCount)) }
+        guard let r = Int(reps), r > 0 else { return nil }
+        return Group(name: n, reps: r, sets: max(1, setCount))
+    }
 }
