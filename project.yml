@@ -6,6 +6,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     GENERATE_INFOPLIST_FILE: YES
+    DEVELOPMENT_TEAM: S76FF4PW5J
 targets:
   GymApp:
     type: application
