@@ -27,8 +27,9 @@ struct ListView: View {
                         Button { start(routine) } label: { RoutineRow(routine: routine) }
                             .buttonStyle(.plain)
                             .swipeActions { // the system does the full swipe: the haptic, then the first action
-                                Button("Delete", systemImage: "trash", role: .destructive) { delete(routine, in: context) }
-                                Button("Edit", systemImage: "pencil") { edit(routine) }
+                                Button("Delete", systemImage: "trash", role: .destructive) { delete(routine, in: context) }.labelStyle(.iconOnly)
+                                Button("Edit", systemImage: "pencil") { edit(routine) }.labelStyle(.iconOnly)
+                                    .tint(Color(.secondarySystemGroupedBackground)).foregroundStyle(Color.primary) // no color, like the add button
                             }
                     }
                 }
