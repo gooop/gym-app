@@ -70,6 +70,13 @@ struct DoneTests {
     @Test func quotesFileHasQuotesAndNoEmptyLine() {
         #expect(quotes.contains("Go you!") && !quotes.contains(""))
     }
+
+    @Test func confettiPieceGoesUpFromTheBurstThenFallsAway() {
+        let piece = Piece(angle: -.pi / 2, speed: 900, fall: 300, spin: 0) // straight up
+        #expect(piece.offset(at: 0) == .zero)
+        #expect(piece.offset(at: 0.3).height < -100)
+        #expect(piece.offset(at: confettiSeconds).height > 900) // more than the height of the screen
+    }
 }
 
 @MainActor struct SessionTests {
