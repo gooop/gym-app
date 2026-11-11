@@ -24,7 +24,6 @@ xcodegen && xcodebuild test -scheme GymApp \
 ## Code
 - Use full names: `routine`, not `r`.
 - Write the least code that does the job.
-- Each gesture needs a screen-reader action.
 
 ## Stories
 - Plane project: GYMAPP.
