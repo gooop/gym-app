@@ -25,7 +25,7 @@ final class Session {
 
     func start(_ routine: Routine) {
         self.routine = routine
-        steps = routine.steps
+        steps = expand(routine.exercises)
         enter(0)
         ticker = Task { [weak self] in
             while !Task.isCancelled {

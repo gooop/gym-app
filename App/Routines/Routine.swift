@@ -25,17 +25,15 @@ struct Exercise: Identifiable, Sendable, Codable {
     }
 
     var meta: String {
-        "\(exercises.count) exercises · ~\(estMinutes(steps)) min"
+        "\(exercises.count) exercises · ~\(estMinutes) min"
     }
 
-    var steps: [Step] {
-        expand(exercises)
+    /// All sets and the rests between them. There is no rest after the last set of the workout.
+    var estMinutes: Int {
+        let total = exercises.reduce(0) { $0 + $1.sets * (($1.timeSecs > 0 ? $1.timeSecs : repSeconds) + $1.restSecs) }
+            - (exercises.last?.restSecs ?? 0)
+        return max(1, Int((Double(total) / 60).rounded()))
     }
 }
 
 let repSeconds = 40 // assumed duration of a reps step
-
-func estMinutes(_ steps: [Step]) -> Int {
-    let total = steps.reduce(0) { $0 + ($1.secs > 0 ? $1.secs : repSeconds) }
-    return max(1, Int((Double(total) / 60).rounded()))
-}
