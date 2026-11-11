@@ -16,7 +16,7 @@ struct Draft: Equatable {
 
     init() {}
     init(_ exercise: Exercise) {
-        name = exercise.name; timed = exercise.timeSecs > 0; secs = max(exercise.timeSecs, 30)
+        name = exercise.name; timed = exercise.timeSecs > 0; secs = timed ? exercise.timeSecs : 30
         reps = exercise.reps > 0 ? String(exercise.reps) : ""; sets = exercise.sets > 1 ? String(exercise.sets) : ""
     }
 
@@ -30,7 +30,7 @@ struct Draft: Equatable {
         guard !trimmed.isEmpty else { return nil }
         let count = max(1, setCount)
         if timed {
-            return Exercise(name: trimmed, timeSecs: secs, sets: count)
+            return secs > 0 ? Exercise(name: trimmed, timeSecs: secs, sets: count) : nil
         }
         guard let repCount = Int(reps), repCount > 0 else { return nil }
         return Exercise(name: trimmed, reps: repCount, sets: count)

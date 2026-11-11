@@ -71,6 +71,15 @@ struct DraftTests {
         items.move(ids: [all[0].id], before: .before(UUID()))
         #expect(items.map(\.name) == ["D", "B", "C", "A"])
     }
+
+    @Test func editKeepsATimeShorterThanTheDefault() {
+        #expect(Draft(Exercise(name: "A", timeSecs: 10)).secs == 10)
+    }
+
+    @Test func timedDraftNeedsATime() {
+        var draft = Draft(); draft.name = "Plank"; draft.timed = true; draft.secs = 0
+        #expect(draft.exercise == nil)
+    }
 }
 
 @MainActor struct SaveTests {
