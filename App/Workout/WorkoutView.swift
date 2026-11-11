@@ -10,49 +10,54 @@ struct WorkoutView: View {
     let exit: () -> Void
 
     var body: some View {
-        if session.isDone {
-            DoneView(name: session.name, exit: exit)
-        } else if let step = session.current {
-            let tint = tone(for: step)
-            ZStack(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
-                    Text("Step \(session.index + 1) of \(session.steps.count)")
-                        .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 22).padding(.top, 60)
-
-                StageCard(step: step, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: tint) { [shown = session.index] in
-                    if session.index == shown { // timer may have advanced during the fling
-                        session.advance()
+        ZStack {
+            if session.isDone {
+                DoneView(name: session.name, exit: exit)
+                    .zIndex(1).transition(.identity) // its flood covers the workout while the workout fades
+            } else if let step = session.current {
+                let tint = tone(for: step)
+                ZStack(alignment: .topLeading) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(session.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
+                        Text("Step \(session.index + 1) of \(session.steps.count)")
+                            .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
                     }
-                }
-                .id(session.index)
-                .transition(.asymmetric(insertion: .opacity, removal: .discard)) // thrown to the left, slightly down
-                .padding(.horizontal, 16).padding(.top, 128)
+                    .padding(.horizontal, 22).padding(.top, 60)
 
-                Text(session.isLast ? "LAST STEP" : "UP NEXT")
-                    .sectionLabel()
-                    .padding(.leading, 24).padding(.top, 534)
-
-                ScrollView {
-                    LazyVStack(spacing: 10) {
-                        // The id is the absolute step number, so rows slide up.
-                        ForEach(session.steps.indices.dropFirst(session.index + 1), id: \.self) { number in
-                            UpcomingRow(step: session.steps[number]).opacity(max(0.5, 1 - Double(number - session.index - 1) * 0.07))
-                                .transition(.opacity)
+                    StageCard(step: step, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: tint) { [shown = session.index] in
+                        if session.index == shown { // timer may have advanced during the fling
+                            session.advance()
                         }
                     }
-                    .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 140)
-                }
-                .scrollIndicators(.hidden)
-                .padding(.top, 560)
+                    .id(session.index)
+                    .transition(.asymmetric(insertion: .opacity, removal: .discard)) // thrown to the left, slightly down
+                    .padding(.horizontal, 16).padding(.top, 128)
 
-                HoldToExit(tint: tint, purpose: "exit workout") { session.stop(); exit() }
-                    .padding(.leading, 20).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 30)
+                    Text(session.isLast ? "LAST STEP" : "UP NEXT")
+                        .sectionLabel()
+                        .padding(.leading, 24).padding(.top, 534)
+
+                    ScrollView {
+                        LazyVStack(spacing: 10) {
+                            // The id is the absolute step number, so rows slide up.
+                            ForEach(session.steps.indices.dropFirst(session.index + 1), id: \.self) { number in
+                                UpcomingRow(step: session.steps[number]).opacity(max(0.5, 1 - Double(number - session.index - 1) * 0.07))
+                                    .transition(.opacity)
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 140)
+                    }
+                    .scrollIndicators(.hidden)
+                    .padding(.top, 560)
+
+                    HoldToExit(tint: tint, purpose: "exit workout") { session.stop(); exit() }
+                        .padding(.leading, 20).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 30)
+                }
+                .animation(.smooth(duration: 0.45), value: session.index)
+                .transition(.opacity)
             }
-            .animation(.smooth(duration: 0.45), value: session.index)
         }
+        .animation(.easeOut(duration: 0.3), value: session.isDone)
     }
 }
 
