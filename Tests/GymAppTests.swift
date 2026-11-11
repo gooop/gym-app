@@ -24,33 +24,6 @@ struct ModelTests {
         #expect(r.steps.count == 10) // 3 hangs + 3 rests + 4 rep exercises
         #expect(r.meta == "5 exercises · ~5 min") // 90s + 45s rest + 4×40s = 295s
     }
-}
-
-@MainActor struct SessionTests {
-    @Test func timedStepAdvancesWhenTimerEnds() {
-        let s = Session()
-        s.start(Routine(name: "T", exercises: [hang])) // first step: 30s hang
-        s.tick(now: .now.addingTimeInterval(31))
-        #expect(s.index == 1)
-        s.exit()
-    }
-
-    @Test func remainingChangesOnlyOnWholeSeconds() {
-        let s = Session()
-        s.start(Routine(name: "T", exercises: [hang])) // 30s hang
-        s.tick(now: .now.addingTimeInterval(10.5))
-        #expect(s.remaining == 20)
-        s.tick(now: .now.addingTimeInterval(10.7))
-        #expect(s.remaining == 20)
-        s.exit()
-    }
-
-    @Test func lastStepFinishes() {
-        let s = Session()
-        s.start(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
-        s.advance()
-        #expect(s.screen == .done)
-    }
 
     @Test func draftNeedsNameAndAmount() {
         var d = Draft()
@@ -79,6 +52,33 @@ struct ModelTests {
     @Test func setsAreCapped() {
         var d = Draft(); d.sets = "1000000"
         #expect(d.setCount == 99)
+    }
+}
+
+@MainActor struct SessionTests {
+    @Test func timedStepAdvancesWhenTimerEnds() {
+        let s = Session()
+        s.start(Routine(name: "T", exercises: [hang])) // first step: 30s hang
+        s.tick(now: .now.addingTimeInterval(31))
+        #expect(s.index == 1)
+        s.exit()
+    }
+
+    @Test func remainingChangesOnlyOnWholeSeconds() {
+        let s = Session()
+        s.start(Routine(name: "T", exercises: [hang])) // 30s hang
+        s.tick(now: .now.addingTimeInterval(10.5))
+        #expect(s.remaining == 20)
+        s.tick(now: .now.addingTimeInterval(10.7))
+        #expect(s.remaining == 20)
+        s.exit()
+    }
+
+    @Test func lastStepFinishes() {
+        let s = Session()
+        s.start(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
+        s.advance()
+        #expect(s.screen == .done)
     }
 }
 
