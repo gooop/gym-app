@@ -88,6 +88,7 @@ struct WorkoutView: View {
 
                 StageCard(step: cur, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: t)
                     .id(session.index)
+                    .transition(.asymmetric(insertion: .opacity, removal: .discard)) // thrown to the left, slightly down
                     .padding(.horizontal, 16).padding(.top, 128)
 
                 Text(ups.isEmpty ? "LAST STEP" : "UP NEXT")
@@ -96,8 +97,10 @@ struct WorkoutView: View {
 
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        ForEach(Array(ups.enumerated()), id: \.offset) { i, st in
+                        ForEach(Array(ups.enumerated().map { (id: session.index + 1 + $0, step: $1) }), id: \.id) { row in
+                            let (i, st) = (row.id - session.index - 1, row.step) // id is the absolute step number, so rows slide up
                             UpcomingRow(step: st).opacity(max(0.5, 1 - Double(i) * 0.07))
+                                .transition(.opacity)
                         }
                     }
                     .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 140)
@@ -121,8 +124,13 @@ struct WorkoutView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(.trailing, 20).padding(.bottom, 26)
             }
+            .animation(.smooth(duration: 0.45), value: session.index)
         }
     }
+}
+
+extension AnyTransition {
+    static var discard: AnyTransition { .offset(x: -450, y: 40).combined(with: .opacity) }
 }
 
 extension Array {
