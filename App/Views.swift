@@ -86,7 +86,9 @@ struct WorkoutView: View {
                 }
                 .padding(.horizontal, 22).padding(.top, 60)
 
-                StageCard(step: cur, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: t)
+                StageCard(step: cur, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: t) { [i = session.index] in
+                    if session.index == i { session.advance() } // timer may have advanced during the fling
+                }
                     .id(session.index)
                     .transition(.asymmetric(insertion: .opacity, removal: .discard)) // thrown to the left, slightly down
                     .padding(.horizontal, 16).padding(.top, 128)
@@ -142,6 +144,9 @@ struct StageCard: View {
     let next: Step?
     let remaining: Double
     let tint: Color
+    let onSwipe: () -> Void
+    @State private var drag = 0.0
+    @State private var flung = false // hides the card so the removal transition (always leftward) is not seen after a right fling
     // One linear animation per step (see .id below): smooth, and never retargeted by ticks.
     @State private var filled = false
 
@@ -186,6 +191,22 @@ struct StageCard: View {
         .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 24)
         .frame(maxWidth: .infinity).frame(height: 388)
         .card(38)
+        .offset(x: drag).rotationEffect(.degrees(drag / 40)).opacity(flung ? 0 : 1)
+        .gesture(
+            DragGesture()
+                .onChanged { drag = $0.translation.width }
+                .onEnded { v in
+                    let end = v.predictedEndTranslation.width
+                    guard abs(v.translation.width) > 100 || abs(end) > 250 else {
+                        withAnimation(.smooth) { drag = 0 }
+                        return
+                    }
+                    withAnimation(.easeIn(duration: 0.2)) { drag = end < 0 ? -500 : 500 } completion: {
+                        flung = true // must render hidden before removal starts, or the leaving card snapshots as visible
+                        Task { try? await Task.sleep(for: .milliseconds(50)); onSwipe() }
+                    }
+                }
+        )
         .onAppear { filled = true }
     }
 }
