@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 @main
@@ -7,5 +8,6 @@ struct GymApp: App {
         WindowGroup {
             RootView(session: session)
         }
+        .modelContainer(for: Routine.self)
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import GymApp
 
@@ -84,10 +85,21 @@ struct ModelTests {
 }
 
 @MainActor struct NewWorkoutTests {
+    let container = try! ModelContainer(for: Routine.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+
     @Test func saveRejectsExistingNameCaseSensitively() {
-        let s = Session()
-        #expect(s.save("A", [Group(name: "x", reps: 1)]))
-        #expect(!s.save("A", []))
-        #expect(s.save("a", []))
+        let (s, c) = (Session(), ModelContext(container))
+        #expect(s.save("A", [Group(name: "x", reps: 1)], in: c))
+        #expect(!s.save("A", [], in: c))
+        #expect(s.save("a", [], in: c))
+    }
+
+    @Test func savedWorkoutReadsBackFromDisk() throws {
+        let file = ModelConfiguration(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID()).store"))
+        let open = { try ModelContext(ModelContainer(for: Routine.self, configurations: file)) }
+        #expect(Session().save("A", [hang, Group(name: "x", reps: 1)], in: try open()))
+        let r = try #require(try open().fetch(FetchDescriptor<Routine>()).first)
+        #expect(r.groups.map(\.name) == ["Hangboard", "x"])
+        #expect(r.groups[0].restSecs == 15)
     }
 }

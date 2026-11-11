@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Clock-app palette: system orange for work, system green for rest.
@@ -29,6 +30,7 @@ struct RootView: View {
 
 struct ListView: View {
     let session: Session
+    @Query(sort: \Routine.created) private var routines: [Routine]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -45,7 +47,7 @@ struct ListView: View {
 
             ScrollView {
                 LazyVStack(spacing: 12) {
-                    ForEach(session.routines) { r in
+                    ForEach(routines) { r in
                         Button { session.start(r) } label: { RoutineRow(routine: r) }
                             .buttonStyle(.plain)
                     }
@@ -312,6 +314,7 @@ struct TimePicker: View {
 
 struct NewWorkoutView: View {
     let session: Session
+    @Environment(\.modelContext) private var context
     @State private var title = "New Workout"
     @State private var duplicate = false
     @State private var draft = Draft()
@@ -358,7 +361,7 @@ struct NewWorkoutView: View {
             HStack {
                 HoldToExit(tint: .orange, label: "Hold for half a second to discard workout") { session.exit() }
                 Spacer()
-                Button { duplicate = !session.save(title, items) } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
+                Button { duplicate = !session.save(title, items, in: context) } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
                     .buttonStyle(.plain).glassEffect(.regular.tint(Color.orange.opacity(0.26)).interactive(), in: .capsule)
                     .disabled(items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(items.isEmpty ? 0.4 : 1)
             }

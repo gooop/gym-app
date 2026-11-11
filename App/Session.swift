@@ -1,12 +1,12 @@
 import Foundation
 import Observation
+import SwiftData
 
 @MainActor @Observable
 final class Session {
     enum Screen { case list, workout, done, new }
 
     private(set) var screen = Screen.list
-    private(set) var routines: [Routine] = []
     private(set) var routine: Routine?
     private(set) var steps: [Step] = []
     private(set) var index = 0
@@ -37,10 +37,12 @@ final class Session {
     func exit() { finish(.list) }
     func openNew() { screen = .new }
     /// Returns false when a workout already has that name.
-    func save(_ name: String, _ groups: [Group]) -> Bool {
+    func save(_ name: String, _ groups: [Group], in context: ModelContext) -> Bool {
         let n = name.trimmingCharacters(in: .whitespaces)
-        guard !n.isEmpty, !routines.contains(where: { $0.name == n }) else { return false }
-        routines.append(Routine(name: n, groups: groups))
+        let same = FetchDescriptor<Routine>(predicate: #Predicate { $0.name == n })
+        guard !n.isEmpty, (try? context.fetchCount(same)) == 0 else { return false }
+        context.insert(Routine(name: n, groups: groups))
+        try? context.save() // shortcut: a failed save is silent, show an error when the app has an error UI
         screen = .list
         return true
     }

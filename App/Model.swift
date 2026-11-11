@@ -1,9 +1,10 @@
 import Foundation
+import SwiftData
 
 let repSeconds = 40
 let holdSeconds = 0.5 // hold-to-exit duration
 
-struct Group: Identifiable, Sendable {
+struct Group: Identifiable, Sendable, Codable {
     var id = UUID()
     var name: String
     var timeSecs = 0
@@ -12,10 +13,15 @@ struct Group: Identifiable, Sendable {
     var sets = 1
 }
 
-struct Routine: Identifiable, Sendable {
-    var id = UUID()
+@Model final class Routine {
     var name: String
     var groups: [Group]
+    var created = Date.now
+
+    init(name: String, groups: [Group]) {
+        self.name = name
+        self.groups = groups
+    }
 
     var preview: String { groups.map(\.name).joined(separator: " · ") }
     var meta: String { "\(groups.count) exercises · ~\(estMinutes(steps)) min" }
