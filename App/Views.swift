@@ -88,7 +88,6 @@ struct WorkoutView: View {
     var body: some View {
         if let cur = session.current {
             let t = tone(for: cur)
-            let ups = Array(session.steps.dropFirst(session.index + 1))
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.routine?.name ?? "").font(.system(size: 28, weight: .bold)).lineLimit(1)
@@ -106,15 +105,15 @@ struct WorkoutView: View {
                 .transition(.asymmetric(insertion: .opacity, removal: .discard)) // thrown to the left, slightly down
                 .padding(.horizontal, 16).padding(.top, 128)
 
-                Text(ups.isEmpty ? "LAST STEP" : "UP NEXT")
+                Text(session.isLast ? "LAST STEP" : "UP NEXT")
                     .font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
                     .padding(.leading, 24).padding(.top, 534)
 
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        ForEach(Array(ups.enumerated().map { (id: session.index + 1 + $0, step: $1) }), id: \.id) { row in
-                            let (i, st) = (row.id - session.index - 1, row.step) // id is the absolute step number, so rows slide up
-                            UpcomingRow(step: st).opacity(max(0.5, 1 - Double(i) * 0.07))
+                        // The id is the absolute step number, so rows slide up.
+                        ForEach(session.steps.indices.dropFirst(session.index + 1), id: \.self) { number in
+                            UpcomingRow(step: session.steps[number]).opacity(max(0.5, 1 - Double(number - session.index - 1) * 0.07))
                                 .transition(.opacity)
                         }
                     }
