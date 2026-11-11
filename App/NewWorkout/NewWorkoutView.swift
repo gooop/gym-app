@@ -28,6 +28,7 @@ struct NewWorkoutView: View {
     @State private var editing: Int?
     @State private var pending: Exercise? // set while asking about rest
     @State private var rest = 60
+    @State private var gap: ReorderDifference<Exercise.ID, ReorderableSingleCollectionIdentifier>.Destination.Position? // where a dragged row would land
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -68,7 +69,8 @@ struct NewWorkoutView: View {
                 .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { difference in
                     withAnimation { items.move(ids: difference.sources, before: difference.destination.position) }
                 }
-                .sensoryFeedback(.selection, trigger: items.map(\.id)) { old, new in Set(old) == Set(new) } // a reorder only, not an add or an edit
+                .onDropSessionUpdated { gap = $0.reorderDestination(for: Exercise.self)?.position }
+                .sensoryFeedback(.selection, trigger: gap) { _, new in new != nil } // a tick each time the dragged row passes another row
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 20)
             }
             .scrollIndicators(.hidden)
