@@ -1,0 +1,69 @@
+import SwiftUI
+
+extension View {
+    /// Opaque grouped-list card, like the Clock app rows.
+    func card(_ radius: CGFloat) -> some View {
+        background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: radius))
+    }
+
+    /// The tall card at the top of the workout and new-workout screens.
+    func tallCard() -> some View {
+        frame(maxWidth: .infinity).frame(height: 388).card(38)
+    }
+
+    /// Small capital heading above a list.
+    func sectionLabel() -> some View {
+        font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
+    }
+
+    /// Orange glass capsule, for the main action of a screen.
+    func primaryCapsule() -> some View {
+        buttonStyle(.plain).glassEffect(.regular.tint(Color.orange.opacity(0.26)).interactive(), in: .capsule)
+    }
+}
+
+struct HoldToExit: View {
+    let tint: Color
+    let purpose: String
+    let action: () -> Void
+    @State private var holding = false
+    @State private var timer: Task<Void, Never>?
+
+    var body: some View {
+        ZStack {
+            Circle().trim(from: 0, to: holding ? 1 : 0).stroke(tint, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+                .animation(holding ? .linear(duration: holdSeconds) : .easeOut(duration: 0.2), value: holding)
+                .opacity(holding ? 1 : 0) // not animated: hides the round-cap dot at rest
+            Image(systemName: "xmark").font(.system(size: 20, weight: .bold)).frame(width: 60, height: 60)
+                .glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Hold for half a second to \(purpose)") // holdSeconds, in words
+                .accessibilityAddTraits(.isButton)
+                .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { down in
+                    holding = down
+                    timer?.cancel()
+                    timer = down ? Task {
+                        try? await Task.sleep(for: .seconds(holdSeconds)); if !Task.isCancelled {
+                            action()
+                        }
+                    } : nil
+                })
+        }
+        .frame(width: 68, height: 68)
+    }
+}
+
+/// Glass circle button, sized to sit in a card corner.
+struct CircleButton: View {
+    let icon: String
+    let label: String
+    var tint: Color?
+    var size: CGFloat = 52
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: icon).font(.system(size: size * 0.38, weight: .semibold)).frame(width: size, height: size) }
+            .buttonStyle(.plain)
+            .glassEffect(tint.map { .regular.tint($0.opacity(0.3)).interactive() } ?? .regular.interactive(), in: .circle)
+            .accessibilityLabel(label)
+    }
+}

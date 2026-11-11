@@ -1,22 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// Glass circle button, sized to sit in a card corner.
-struct CircleButton: View {
-    let icon: String
-    let label: String
-    var tint: Color?
-    var size: CGFloat = 52
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { Image(systemName: icon).font(.system(size: size * 0.38, weight: .semibold)).frame(width: size, height: size) }
-            .buttonStyle(.plain)
-            .glassEffect(tint.map { .regular.tint($0.opacity(0.3)).interactive() } ?? .regular.interactive(), in: .circle)
-            .accessibilityLabel(label)
-    }
-}
-
 struct TimePicker: View {
     @Binding var secs: Int
 

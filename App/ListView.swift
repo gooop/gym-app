@@ -1,0 +1,54 @@
+import SwiftData
+import SwiftUI
+
+struct ListView: View {
+    let session: Session
+    @Query(sort: \Routine.created) private var routines: [Routine]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Workouts").font(.system(size: 34, weight: .bold)).tracking(-0.8)
+                Spacer(minLength: 0)
+                Button { session.openNew() } label: {
+                    Image(systemName: "plus").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+                }
+                .buttonStyle(.plain).glassEffect(.clear.interactive(), in: .circle)
+                .accessibilityLabel("New workout")
+            }
+            .padding(.top, 62).padding(.leading, 22).padding(.trailing, 20).padding(.bottom, 14)
+
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    ForEach(routines) { routine in
+                        Button { session.start(routine) } label: { RoutineRow(routine: routine) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 44)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+}
+
+struct RoutineRow: View {
+    let routine: Routine
+
+    var body: some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(routine.name).font(.system(size: 19, weight: .semibold)).lineLimit(1)
+                Text(routine.preview).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+                Text(routine.meta).font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "play.fill").font(.system(size: 18)).foregroundStyle(Color.green)
+                .frame(width: 46, height: 46)
+                .background(Color.green.opacity(0.22), in: .circle)
+        }
+        .padding(.leading, 22).padding(.trailing, 14)
+        .frame(maxWidth: .infinity).frame(height: 96)
+        .card(30)
+    }
+}
