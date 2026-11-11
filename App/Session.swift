@@ -40,7 +40,7 @@ final class Session {
     func save(_ name: String, _ groups: [Group], in context: ModelContext) -> Bool {
         let n = name.trimmingCharacters(in: .whitespaces)
         let same = FetchDescriptor<Routine>(predicate: #Predicate { $0.name == n })
-        guard !n.isEmpty, (try? context.fetchCount(same)) == 0 else { return false }
+        guard !n.isEmpty, (try? context.fetchCount(same)) ?? 0 == 0 else { return false } // a failed check is not a duplicate
         context.insert(Routine(name: n, groups: groups))
         try? context.save() // shortcut: a failed save is silent, show an error when the app has an error UI
         screen = .list

@@ -95,7 +95,10 @@ struct ModelTests {
     }
 
     @Test func savedWorkoutReadsBackFromDisk() throws {
-        let file = ModelConfiguration(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID()).store"))
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString) // a directory, because SQLite adds -wal and -shm files
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = ModelConfiguration(url: dir.appending(path: "t.store"))
         let open = { try ModelContext(ModelContainer(for: Routine.self, configurations: file)) }
         #expect(Session().save("A", [hang, Group(name: "x", reps: 1)], in: try open()))
         let r = try #require(try open().fetch(FetchDescriptor<Routine>()).first)
