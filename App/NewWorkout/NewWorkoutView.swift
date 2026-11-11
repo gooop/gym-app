@@ -19,7 +19,7 @@ struct TimePicker: View {
 }
 
 struct NewWorkoutView: View {
-    let session: Session
+    let exit: () -> Void
     @Environment(\.modelContext) private var context
     @State private var title = "New Workout"
     @State private var duplicate = false
@@ -73,11 +73,11 @@ struct NewWorkoutView: View {
             .scrollIndicators(.hidden)
 
             HStack {
-                HoldToExit(tint: .orange, purpose: "discard workout") { session.exit() }
+                HoldToExit(tint: .orange, purpose: "discard workout", action: exit)
                 Spacer()
                 Button {
                     if save(title, items, in: context) {
-                        session.exit()
+                        exit()
                     } else {
                         duplicate = true
                     }

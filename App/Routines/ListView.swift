@@ -2,7 +2,8 @@ import SwiftData
 import SwiftUI
 
 struct ListView: View {
-    let session: Session
+    let start: (Routine) -> Void
+    let new: () -> Void
     @Query(sort: \Routine.created) private var routines: [Routine]
 
     var body: some View {
@@ -10,7 +11,7 @@ struct ListView: View {
             HStack {
                 Text("Workouts").font(.system(size: 34, weight: .bold)).tracking(-0.8)
                 Spacer(minLength: 0)
-                Button { session.openNew() } label: {
+                Button(action: new) {
                     Image(systemName: "plus").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
                 }
                 .buttonStyle(.plain).glassEffect(.clear.interactive(), in: .circle)
@@ -21,7 +22,7 @@ struct ListView: View {
             ScrollView {
                 LazyVStack(spacing: 12) {
                     ForEach(routines) { routine in
-                        Button { session.start(routine) } label: { RoutineRow(routine: routine) }
+                        Button { start(routine) } label: { RoutineRow(routine: routine) }
                             .buttonStyle(.plain)
                     }
                 }

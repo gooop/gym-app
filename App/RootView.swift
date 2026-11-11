@@ -7,10 +7,10 @@ struct RootView: View {
         ZStack {
             Color(.systemGroupedBackground)
             switch session.screen {
-            case .list: ListView(session: session)
+            case .list: ListView(start: session.start, new: session.openNew)
             case .workout: WorkoutView(session: session)
-            case .done: DoneView(session: session)
-            case .new: NewWorkoutView(session: session)
+            case .done: DoneView(name: session.routine?.name ?? "", exit: session.exit)
+            case .new: NewWorkoutView(exit: session.exit)
             }
         }
         .ignoresSafeArea()
