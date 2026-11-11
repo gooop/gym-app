@@ -1,9 +1,9 @@
 import Foundation
+@testable import GymApp
 import SwiftData
 import Testing
-@testable import GymApp
 
-let hang = Group(name: "Hangboard", timeSecs: 30, restSecs: 15, sets: 3)
+let hang = Exercise(name: "Hangboard", timeSecs: 30, restSecs: 15, sets: 3)
 
 struct ModelTests {
     @Test func clockRoundsUpAndPads() {
@@ -14,13 +14,13 @@ struct ModelTests {
     }
 
     @Test func expandInterleavesRestAndDropsTrailingRest() {
-        let steps = expand([Group(name: "A", reps: 5, restSecs: 30, sets: 2)])
+        let steps = expand([Exercise(name: "A", reps: 5, restSecs: 30, sets: 2)])
         #expect(steps.map(\.kind) == [.work, .rest, .work])
         #expect(steps.last?.set == 2)
     }
 
     @Test func metaCountsExercisesAndMinutes() {
-        let r = Routine(name: "T", groups: [hang] + (1...4).map { Group(name: "E\($0)", reps: 10) })
+        let r = Routine(name: "T", exercises: [hang] + (1 ... 4).map { Exercise(name: "E\($0)", reps: 10) })
         #expect(r.steps.count == 10) // 3 hangs + 3 rests + 4 rep exercises
         #expect(r.meta == "5 exercises · ~5 min") // 90s + 45s rest + 4×40s = 295s
     }
@@ -31,7 +31,7 @@ struct ModelTests {
 
     @Test func timedStepAdvancesWhenTimerEnds() {
         let s = Session()
-        s.start(Routine(name: "T", groups: [hang])) // first step: 30s hang
+        s.start(Routine(name: "T", exercises: [hang])) // first step: 30s hang
         s.tick(now: .now.addingTimeInterval(31))
         #expect(s.index == 1)
         s.exit()
@@ -39,7 +39,7 @@ struct ModelTests {
 
     @Test func remainingChangesOnlyOnWholeSeconds() {
         let s = Session()
-        s.start(Routine(name: "T", groups: [hang])) // 30s hang
+        s.start(Routine(name: "T", exercises: [hang])) // 30s hang
         s.tick(now: .now.addingTimeInterval(10.5))
         #expect(s.remaining == 20)
         s.tick(now: .now.addingTimeInterval(10.7))
@@ -49,18 +49,18 @@ struct ModelTests {
 
     @Test func lastStepFinishes() {
         let s = Session()
-        s.start(Routine(name: "T", groups: [Group(name: "A", reps: 5)]))
+        s.start(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
         s.advance()
         #expect(s.screen == .done)
     }
 
     @Test func draftNeedsNameAndAmount() {
         var d = Draft()
-        #expect(d.group == nil)
+        #expect(d.exercise == nil)
         d.name = "Squat"; d.reps = "5"; d.sets = "3"
-        #expect(d.group?.reps == 5 && d.group?.sets == 3)
+        #expect(d.exercise?.reps == 5 && d.exercise?.sets == 3)
         d.timed = true
-        #expect(d.group?.timeSecs == 30)
+        #expect(d.exercise?.timeSecs == 30)
     }
 
     @Test func spokenDropsZeroParts() {
@@ -70,7 +70,7 @@ struct ModelTests {
     }
 
     @Test func moveBeforeAndToEnd() {
-        let (a, b, c) = (Group(name: "A"), Group(name: "B"), Group(name: "C"))
+        let (a, b, c) = (Exercise(name: "A"), Exercise(name: "B"), Exercise(name: "C"))
         var items = [a, b, c]
         items.move(ids: [c.id], before: .before(a.id))
         #expect(items.map(\.name) == ["C", "A", "B"])
@@ -89,7 +89,7 @@ struct ModelTests {
 
     @Test func saveRejectsExistingNameCaseSensitively() {
         let (s, c) = (Session(), ModelContext(container))
-        #expect(s.save("A", [Group(name: "x", reps: 1)], in: c))
+        #expect(s.save("A", [Exercise(name: "x", reps: 1)], in: c))
         #expect(!s.save("A", [], in: c))
         #expect(s.save("a", [], in: c))
     }
@@ -100,9 +100,9 @@ struct ModelTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = ModelConfiguration(url: dir.appending(path: "t.store"))
         let open = { try ModelContext(ModelContainer(for: Routine.self, configurations: file)) }
-        #expect(Session().save("A", [hang, Group(name: "x", reps: 1)], in: try open()))
+        #expect(try Session().save("A", [hang, Exercise(name: "x", reps: 1)], in: open()))
         let r = try #require(try open().fetch(FetchDescriptor<Routine>()).first)
-        #expect(r.groups.map(\.name) == ["Hangboard", "x"])
-        #expect(r.groups[0].restSecs == 15)
+        #expect(r.exercises.map(\.name) == ["Hangboard", "x"])
+        #expect(r.exercises[0].restSecs == 15)
     }
 }

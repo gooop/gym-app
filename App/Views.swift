@@ -2,7 +2,9 @@ import SwiftData
 import SwiftUI
 
 /// Clock-app palette: system orange for work, system green for rest.
-func tone(for step: Step?) -> Color { step?.kind == .rest ? .green : .orange }
+func tone(for step: Step?) -> Color {
+    step?.kind == .rest ? .green : .orange
+}
 
 /// Opaque grouped-list card, like the Clock app rows.
 extension View {
@@ -96,11 +98,13 @@ struct WorkoutView: View {
                 .padding(.horizontal, 22).padding(.top, 60)
 
                 StageCard(step: cur, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: t) { [i = session.index] in
-                    if session.index == i { session.advance() } // timer may have advanced during the fling
+                    if session.index == i {
+                        session.advance()
+                    } // timer may have advanced during the fling
                 }
-                    .id(session.index)
-                    .transition(.asymmetric(insertion: .opacity, removal: .discard)) // thrown to the left, slightly down
-                    .padding(.horizontal, 16).padding(.top, 128)
+                .id(session.index)
+                .transition(.asymmetric(insertion: .opacity, removal: .discard)) // thrown to the left, slightly down
+                .padding(.horizontal, 16).padding(.top, 128)
 
                 Text(ups.isEmpty ? "LAST STEP" : "UP NEXT")
                     .font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
@@ -128,11 +132,15 @@ struct WorkoutView: View {
 }
 
 extension AnyTransition {
-    static var discard: AnyTransition { .offset(x: -450, y: 40).combined(with: .opacity) }
+    static var discard: AnyTransition {
+        .offset(x: -450, y: 40).combined(with: .opacity)
+    }
 }
 
 extension Array {
-    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+    subscript(safe i: Int) -> Element? {
+        indices.contains(i) ? self[i] : nil
+    }
 }
 
 struct StageCard: View {
@@ -143,7 +151,7 @@ struct StageCard: View {
     let onSwipe: () -> Void
     @State private var drag = 0.0
     @State private var flung = false // hides the card so the removal transition (always leftward) is not seen after a right fling
-    // One linear animation per step (see .id below): smooth, and never retargeted by ticks.
+    /// One linear animation per step (see .id below): smooth, and never retargeted by ticks.
     @State private var filled = false
 
     var chip: String {
@@ -247,7 +255,11 @@ struct HoldToExit: View {
                 .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { down in
                     holding = down
                     timer?.cancel()
-                    timer = down ? Task { try? await Task.sleep(for: .seconds(holdSeconds)); if !Task.isCancelled { action() } } : nil
+                    timer = down ? Task {
+                        try? await Task.sleep(for: .seconds(holdSeconds)); if !Task.isCancelled {
+                            action()
+                        }
+                    } : nil
                 })
         }
         .frame(width: 68, height: 68)
@@ -318,9 +330,9 @@ struct NewWorkoutView: View {
     @State private var title = "New Workout"
     @State private var duplicate = false
     @State private var draft = Draft()
-    @State private var items: [Group] = []
+    @State private var items: [Exercise] = []
     @State private var editing: Int?
-    @State private var pending: Group? // set while asking about rest
+    @State private var pending: Exercise? // set while asking about rest
     @State private var rest = 60
 
     var body: some View {
@@ -333,8 +345,14 @@ struct NewWorkoutView: View {
             }
             .padding(.horizontal, 22).padding(.top, 60).padding(.bottom, 14)
 
-            ZStack { if pending == nil { form } else { restCard } }
-                .padding(.horizontal, 16)
+            ZStack {
+                if pending == nil {
+                    form
+                } else {
+                    restCard
+                }
+            }
+            .padding(.horizontal, 16)
 
             Text(items.isEmpty ? "NOTHING ADDED YET" : "ADDED")
                 .font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
@@ -345,13 +363,15 @@ struct NewWorkoutView: View {
                     ForEach(items) { g in
                         ExerciseRow(group: g) {
                             editing = items.firstIndex { $0.id == g.id }; draft = Draft(g)
-                            if g.restSecs > 0 { rest = g.restSecs }
+                            if g.restSecs > 0 {
+                                rest = g.restSecs
+                            }
                         }
                     }
                     .reorderable() // hold and drag
                 }
                 .disabled(pending != nil) // an edit now would be overwritten by the pending exercise
-                .reorderContainer(for: Group.self, isEnabled: editing == nil) { d in
+                .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { d in
                     withAnimation { items.move(ids: d.sources, before: d.destination.position) }
                 }
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 20)
@@ -393,7 +413,7 @@ struct NewWorkoutView: View {
         }
         .overlay(alignment: .topTrailing) {
             CircleButton(icon: "checkmark", label: "Add", tint: .orange, action: commit)
-                .disabled(draft.group == nil).padding(14)
+                .disabled(draft.exercise == nil).padding(14)
         }
     }
 
@@ -412,8 +432,12 @@ struct NewWorkoutView: View {
     }
 
     private func commit() {
-        guard let g = draft.group else { return }
-        if draft.setCount > 0 { pending = g } else { store(g) }
+        guard let g = draft.exercise else { return }
+        if draft.setCount > 0 {
+            pending = g
+        } else {
+            store(g)
+        }
     }
 
     private func finish(rest r: Int) {
@@ -422,20 +446,26 @@ struct NewWorkoutView: View {
         store(g)
     }
 
-    private func store(_ g: Group) {
-        if let editing { items[editing] = g } else { items.append(g) }
+    private func store(_ g: Exercise) {
+        if let editing {
+            items[editing] = g
+        } else {
+            items.append(g)
+        }
         editing = nil; pending = nil; draft = Draft()
     }
 }
 
 struct ExerciseRow: View {
-    let group: Group
+    let group: Exercise
     let edit: () -> Void
 
     var detail: String {
         var parts = [group.timeSecs > 0 ? spoken(group.timeSecs) : "\(group.reps) reps",
                      "\(group.sets) \(group.sets == 1 ? "set" : "sets")"]
-        if group.restSecs > 0 { parts.append("rest \(spoken(group.restSecs))") }
+        if group.restSecs > 0 {
+            parts.append("rest \(spoken(group.restSecs))")
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -459,6 +489,10 @@ extension Array where Element: Identifiable {
     mutating func move(ids: [Element.ID], before: ReorderDifference<Element.ID, ReorderableSingleCollectionIdentifier>.Destination.Position) {
         let moved = ids.compactMap { id in first { $0.id == id } }
         removeAll { e in ids.contains { $0 == e.id } }
-        if case .before(let id) = before, let i = firstIndex(where: { $0.id == id }) { insert(contentsOf: moved, at: i) } else { append(contentsOf: moved) }
+        if case .before(let id) = before, let i = firstIndex(where: { $0.id == id }) {
+            insert(contentsOf: moved, at: i)
+        } else {
+            append(contentsOf: moved)
+        }
     }
 }

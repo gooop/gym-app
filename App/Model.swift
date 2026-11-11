@@ -4,7 +4,7 @@ import SwiftData
 let repSeconds = 40
 let holdSeconds = 0.5 // hold-to-exit duration
 
-struct Group: Identifiable, Sendable, Codable {
+struct Exercise: Identifiable, Sendable, Codable {
     var id = UUID()
     var name: String
     var timeSecs = 0
@@ -15,17 +15,25 @@ struct Group: Identifiable, Sendable, Codable {
 
 @Model final class Routine {
     var name: String
-    var groups: [Group]
+    var exercises: [Exercise]
     var created = Date.now
 
-    init(name: String, groups: [Group]) {
+    init(name: String, exercises: [Exercise]) {
         self.name = name
-        self.groups = groups
+        self.exercises = exercises
     }
 
-    var preview: String { groups.map(\.name).joined(separator: " · ") }
-    var meta: String { "\(groups.count) exercises · ~\(estMinutes(steps)) min" }
-    var steps: [Step] { expand(groups) }
+    var preview: String {
+        exercises.map(\.name).joined(separator: " · ")
+    }
+
+    var meta: String {
+        "\(exercises.count) exercises · ~\(estMinutes(steps)) min"
+    }
+
+    var steps: [Step] {
+        expand(exercises)
+    }
 }
 
 struct Step: Equatable, Sendable {
@@ -37,20 +45,24 @@ struct Step: Equatable, Sendable {
     var set: Int
     var sets: Int
 
-    var setLabel: String { sets > 1 ? "Set \(set) of \(sets)" : "Single set" }
+    var setLabel: String {
+        sets > 1 ? "Set \(set) of \(sets)" : "Single set"
+    }
 }
 
-func expand(_ groups: [Group]) -> [Step] {
+func expand(_ exercies: [Exercise]) -> [Step] {
     var out: [Step] = []
-    for g in groups {
-        for s in 1...g.sets {
-            out.append(Step(kind: .work, name: g.name, secs: g.timeSecs, reps: g.reps, set: s, sets: g.sets))
-            if g.restSecs > 0 {
-                out.append(Step(kind: .rest, name: "Rest", secs: g.restSecs, reps: 0, set: s, sets: g.sets))
+    for exercise in exercies {
+        for s in 1 ... exercise.sets {
+            out.append(Step(kind: .work, name: exercise.name, secs: exercise.timeSecs, reps: exercise.reps, set: s, sets: exercise.sets))
+            if exercise.restSecs > 0 {
+                out.append(Step(kind: .rest, name: "Rest", secs: exercise.restSecs, reps: 0, set: s, sets: exercise.sets))
             }
         }
     }
-    while out.last?.kind == .rest { out.removeLast() }
+    while out.last?.kind == .rest {
+        out.removeLast()
+    }
     return out
 }
 
@@ -78,18 +90,22 @@ struct Draft: Equatable {
     var sets = ""
 
     init() {}
-    init(_ g: Group) {
-        name = g.name; timed = g.timeSecs > 0; secs = max(g.timeSecs, 30)
-        reps = g.reps > 0 ? String(g.reps) : ""; sets = g.sets > 1 ? String(g.sets) : ""
+    init(_ exercise: Exercise) {
+        name = exercise.name; timed = exercise.timeSecs > 0; secs = max(exercise.timeSecs, 30)
+        reps = exercise.reps > 0 ? String(exercise.reps) : ""; sets = exercise.sets > 1 ? String(exercise.sets) : ""
     }
 
-    var setCount: Int { min(Int(sets) ?? 0, 99) } // expand() makes a step per set
+    var setCount: Int {
+        min(Int(sets) ?? 0, 99)
+    } // expand() makes a step per set
     /// nil until the name and the time or reps are valid.
-    var group: Group? {
+    var exercise: Exercise? {
         let n = name.trimmingCharacters(in: .whitespaces)
         guard !n.isEmpty else { return nil }
-        if timed { return Group(name: n, timeSecs: secs, sets: max(1, setCount)) }
+        if timed {
+            return Exercise(name: n, timeSecs: secs, sets: max(1, setCount))
+        }
         guard let r = Int(reps), r > 0 else { return nil }
-        return Group(name: n, reps: r, sets: max(1, setCount))
+        return Exercise(name: n, reps: r, sets: max(1, setCount))
     }
 }

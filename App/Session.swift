@@ -15,8 +15,13 @@ final class Session {
     private var endAt: Date?
     private var ticker: Task<Void, Never>?
 
-    var current: Step? { steps.indices.contains(index) ? steps[index] : nil }
-    var isLast: Bool { index == steps.count - 1 }
+    var current: Step? {
+        steps.indices.contains(index) ? steps[index] : nil
+    }
+
+    var isLast: Bool {
+        index == steps.count - 1
+    }
 
     func start(_ r: Routine) {
         routine = r
@@ -31,17 +36,27 @@ final class Session {
     }
 
     func advance(now: Date = .now) {
-        if index + 1 >= steps.count { finish(.done) } else { enter(index + 1, now: now) }
+        if index + 1 >= steps.count {
+            finish(.done)
+        } else {
+            enter(index + 1, now: now)
+        }
     }
 
-    func exit() { finish(.list) }
-    func openNew() { screen = .new }
+    func exit() {
+        finish(.list)
+    }
+
+    func openNew() {
+        screen = .new
+    }
+
     /// Returns false when a workout already has that name.
-    func save(_ name: String, _ groups: [Group], in context: ModelContext) -> Bool {
+    func save(_ name: String, _ exercises: [Exercise], in context: ModelContext) -> Bool {
         let n = name.trimmingCharacters(in: .whitespaces)
         let same = FetchDescriptor<Routine>(predicate: #Predicate { $0.name == n })
         guard !n.isEmpty, (try? context.fetchCount(same)) ?? 0 == 0 else { return false } // a failed check is not a duplicate
-        context.insert(Routine(name: n, groups: groups))
+        context.insert(Routine(name: n, exercises: exercises))
         try? context.save() // shortcut: a failed save is silent, show an error when the app has an error UI
         screen = .list
         return true
@@ -51,7 +66,11 @@ final class Session {
         guard screen == .workout else { return }
         if let endAt {
             let rem = endAt.timeIntervalSince(now)
-            if rem <= 0 { advance(now: now) } else if rem.rounded(.up) != remaining { remaining = rem.rounded(.up) } // whole seconds: the UI shows nothing finer
+            if rem <= 0 {
+                advance(now: now)
+            } else if rem.rounded(.up) != remaining {
+                remaining = rem.rounded(.up)
+            } // whole seconds: the UI shows nothing finer
         }
     }
 
