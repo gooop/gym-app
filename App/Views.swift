@@ -64,8 +64,8 @@ struct ListView: View {
 
             ScrollView {
                 LazyVStack(spacing: 12) {
-                    ForEach(routines) { r in
-                        Button { session.start(r) } label: { RoutineRow(routine: r) }
+                    ForEach(routines) { routine in
+                        Button { session.start(routine) } label: { RoutineRow(routine: routine) }
                             .buttonStyle(.plain)
                     }
                 }
@@ -101,8 +101,8 @@ struct WorkoutView: View {
     let session: Session
 
     var body: some View {
-        if let cur = session.current {
-            let t = tone(for: cur)
+        if let step = session.current {
+            let tint = tone(for: step)
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.routine?.name ?? "").font(.system(size: 28, weight: .bold)).lineLimit(1)
@@ -111,8 +111,8 @@ struct WorkoutView: View {
                 }
                 .padding(.horizontal, 22).padding(.top, 60)
 
-                StageCard(step: cur, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: t) { [i = session.index] in
-                    if session.index == i { // timer may have advanced during the fling
+                StageCard(step: step, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: tint) { [shown = session.index] in
+                    if session.index == shown { // timer may have advanced during the fling
                         session.advance()
                     }
                 }
@@ -137,7 +137,7 @@ struct WorkoutView: View {
                 .scrollIndicators(.hidden)
                 .padding(.top, 560)
 
-                HoldToExit(tint: t, purpose: "exit workout") { session.exit() }
+                HoldToExit(tint: tint, purpose: "exit workout") { session.exit() }
                     .padding(.leading, 20).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 30)
             }
             .animation(.smooth(duration: 0.45), value: session.index)
@@ -206,9 +206,9 @@ struct StageCard: View {
         .gesture(
             DragGesture()
                 .onChanged { drag = $0.translation.width }
-                .onEnded { v in
-                    let end = v.predictedEndTranslation.width
-                    guard abs(v.translation.width) > 100 || abs(end) > 250 else {
+                .onEnded { value in
+                    let end = value.predictedEndTranslation.width
+                    guard abs(value.translation.width) > 100 || abs(end) > 250 else {
                         withAnimation(.smooth) { drag = 0 }
                         return
                     }

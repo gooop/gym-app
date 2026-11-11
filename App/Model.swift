@@ -53,10 +53,10 @@ struct Step: Equatable, Sendable {
 func expand(_ exercises: [Exercise]) -> [Step] {
     var out: [Step] = []
     for exercise in exercises {
-        for s in 1 ... exercise.sets {
-            out.append(Step(kind: .work, name: exercise.name, secs: exercise.timeSecs, reps: exercise.reps, set: s, sets: exercise.sets))
+        for set in 1 ... exercise.sets {
+            out.append(Step(kind: .work, name: exercise.name, secs: exercise.timeSecs, reps: exercise.reps, set: set, sets: exercise.sets))
             if exercise.restSecs > 0 {
-                out.append(Step(kind: .rest, name: "Rest", secs: exercise.restSecs, reps: 0, set: s, sets: exercise.sets))
+                out.append(Step(kind: .rest, name: "Rest", secs: exercise.restSecs, reps: 0, set: set, sets: exercise.sets))
             }
         }
     }
@@ -67,8 +67,8 @@ func expand(_ exercises: [Exercise]) -> [Step] {
 }
 
 func clock(_ seconds: Double) -> String {
-    let s = max(0, Int(seconds.rounded(.up)))
-    return "\(s / 60):" + String(format: "%02d", s % 60)
+    let whole = max(0, Int(seconds.rounded(.up)))
+    return "\(whole / 60):" + String(format: "%02d", whole % 60)
 }
 
 /// "3 min 24 sec"; a zero part is dropped.
@@ -107,13 +107,13 @@ struct Draft: Equatable {
     }
     /// nil until the name and the time or reps are valid.
     var exercise: Exercise? {
-        let n = name.trimmingCharacters(in: .whitespaces)
-        guard !n.isEmpty else { return nil }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
         let count = max(1, setCount)
         if timed {
-            return Exercise(name: n, timeSecs: secs, sets: count)
+            return Exercise(name: trimmed, timeSecs: secs, sets: count)
         }
-        guard let r = Int(reps), r > 0 else { return nil }
-        return Exercise(name: n, reps: r, sets: count)
+        guard let repCount = Int(reps), repCount > 0 else { return nil }
+        return Exercise(name: trimmed, reps: repCount, sets: count)
     }
 }

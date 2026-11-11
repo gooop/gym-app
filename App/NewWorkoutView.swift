@@ -28,8 +28,8 @@ struct TimePicker: View {
         .frame(height: 140)
     }
 
-    private func wheel(_ v: Binding<Int>, _ r: Range<Int>, _ unit: String) -> some View {
-        Picker(unit, selection: v) { ForEach(r, id: \.self) { Text("\($0) \(unit)").tag($0) } }
+    private func wheel(_ value: Binding<Int>, _ range: Range<Int>, _ unit: String) -> some View {
+        Picker(unit, selection: value) { ForEach(range, id: \.self) { Text("\($0) \(unit)").tag($0) } }
             .pickerStyle(.wheel)
     }
 }
@@ -81,8 +81,8 @@ struct NewWorkoutView: View {
                     .reorderable() // hold and drag
                 }
                 .disabled(pending != nil) // an edit now would be overwritten by the pending exercise
-                .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { d in
-                    withAnimation { items.move(ids: d.sources, before: d.destination.position) }
+                .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { difference in
+                    withAnimation { items.move(ids: difference.sources, before: difference.destination.position) }
                 }
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 20)
             }
@@ -148,9 +148,9 @@ struct NewWorkoutView: View {
         }
     }
 
-    private func finish(rest r: Int) {
+    private func finish(rest seconds: Int) {
         guard var exercise = pending else { return }
-        exercise.restSecs = r
+        exercise.restSecs = seconds
         store(exercise)
     }
 
@@ -196,9 +196,9 @@ extension Array where Element: Identifiable {
     /// Moves the elements with `ids` (in that order) in front of `before`, or to the end.
     mutating func move(ids: [Element.ID], before: ReorderDifference<Element.ID, ReorderableSingleCollectionIdentifier>.Destination.Position) {
         let moved = ids.compactMap { id in first { $0.id == id } }
-        removeAll { e in ids.contains { $0 == e.id } }
-        if case .before(let id) = before, let i = firstIndex(where: { $0.id == id }) {
-            insert(contentsOf: moved, at: i)
+        removeAll { element in ids.contains { $0 == element.id } }
+        if case .before(let id) = before, let index = firstIndex(where: { $0.id == id }) {
+            insert(contentsOf: moved, at: index)
         } else {
             append(contentsOf: moved)
         }

@@ -20,18 +20,18 @@ struct ModelTests {
     }
 
     @Test func metaCountsExercisesAndMinutes() {
-        let r = Routine(name: "T", exercises: [hang] + (1 ... 4).map { Exercise(name: "E\($0)", reps: 10) })
-        #expect(r.steps.count == 10) // 3 hangs + 3 rests + 4 rep exercises
-        #expect(r.meta == "5 exercises · ~5 min") // 90s + 45s rest + 4×40s = 295s
+        let routine = Routine(name: "T", exercises: [hang] + (1 ... 4).map { Exercise(name: "E\($0)", reps: 10) })
+        #expect(routine.steps.count == 10) // 3 hangs + 3 rests + 4 rep exercises
+        #expect(routine.meta == "5 exercises · ~5 min") // 90s + 45s rest + 4×40s = 295s
     }
 
     @Test func draftNeedsNameAndAmount() {
-        var d = Draft()
-        #expect(d.exercise == nil)
-        d.name = "Squat"; d.reps = "5"; d.sets = "3"
-        #expect(d.exercise?.reps == 5 && d.exercise?.sets == 3)
-        d.timed = true
-        #expect(d.exercise?.timeSecs == 30)
+        var draft = Draft()
+        #expect(draft.exercise == nil)
+        draft.name = "Squat"; draft.reps = "5"; draft.sets = "3"
+        #expect(draft.exercise?.reps == 5 && draft.exercise?.sets == 3)
+        draft.timed = true
+        #expect(draft.exercise?.timeSecs == 30)
     }
 
     @Test func spokenDropsZeroParts() {
@@ -41,44 +41,44 @@ struct ModelTests {
     }
 
     @Test func moveBeforeAndToEnd() {
-        let (a, b, c) = (Exercise(name: "A"), Exercise(name: "B"), Exercise(name: "C"))
-        var items = [a, b, c]
-        items.move(ids: [c.id], before: .before(a.id))
+        let (first, second, third) = (Exercise(name: "A"), Exercise(name: "B"), Exercise(name: "C"))
+        var items = [first, second, third]
+        items.move(ids: [third.id], before: .before(first.id))
         #expect(items.map(\.name) == ["C", "A", "B"])
-        items.move(ids: [c.id], before: .end)
+        items.move(ids: [third.id], before: .end)
         #expect(items.map(\.name) == ["A", "B", "C"])
     }
 
     @Test func setsAreCapped() {
-        var d = Draft(); d.sets = "1000000"
-        #expect(d.setCount == 99)
+        var draft = Draft(); draft.sets = "1000000"
+        #expect(draft.setCount == 99)
     }
 }
 
 @MainActor struct SessionTests {
     @Test func timedStepAdvancesWhenTimerEnds() {
-        let s = Session()
-        s.start(Routine(name: "T", exercises: [hang])) // first step: 30s hang
-        s.tick(now: .now.addingTimeInterval(31))
-        #expect(s.index == 1)
-        s.exit()
+        let session = Session()
+        session.start(Routine(name: "T", exercises: [hang])) // first step: 30s hang
+        session.tick(now: .now.addingTimeInterval(31))
+        #expect(session.index == 1)
+        session.exit()
     }
 
     @Test func remainingChangesOnlyOnWholeSeconds() {
-        let s = Session()
-        s.start(Routine(name: "T", exercises: [hang])) // 30s hang
-        s.tick(now: .now.addingTimeInterval(10.5))
-        #expect(s.remaining == 20)
-        s.tick(now: .now.addingTimeInterval(10.7))
-        #expect(s.remaining == 20)
-        s.exit()
+        let session = Session()
+        session.start(Routine(name: "T", exercises: [hang])) // 30s hang
+        session.tick(now: .now.addingTimeInterval(10.5))
+        #expect(session.remaining == 20)
+        session.tick(now: .now.addingTimeInterval(10.7))
+        #expect(session.remaining == 20)
+        session.exit()
     }
 
     @Test func lastStepFinishes() {
-        let s = Session()
-        s.start(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
-        s.advance()
-        #expect(s.screen == .done)
+        let session = Session()
+        session.start(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
+        session.advance()
+        #expect(session.screen == .done)
     }
 }
 
@@ -86,10 +86,10 @@ struct ModelTests {
     let container = try! ModelContainer(for: Routine.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
 
     @Test func saveRejectsExistingNameCaseSensitively() {
-        let (s, c) = (Session(), ModelContext(container))
-        #expect(s.save("A", [Exercise(name: "x", reps: 1)], in: c))
-        #expect(!s.save("A", [], in: c))
-        #expect(s.save("a", [], in: c))
+        let (session, context) = (Session(), ModelContext(container))
+        #expect(session.save("A", [Exercise(name: "x", reps: 1)], in: context))
+        #expect(!session.save("A", [], in: context))
+        #expect(session.save("a", [], in: context))
     }
 
     @Test func savedWorkoutReadsBackFromDisk() throws {
@@ -99,8 +99,8 @@ struct ModelTests {
         let file = ModelConfiguration(url: dir.appending(path: "t.store"))
         let open = { try ModelContext(ModelContainer(for: Routine.self, configurations: file)) }
         #expect(try Session().save("A", [hang, Exercise(name: "x", reps: 1)], in: open()))
-        let r = try #require(try open().fetch(FetchDescriptor<Routine>()).first)
-        #expect(r.exercises.map(\.name) == ["Hangboard", "x"])
-        #expect(r.exercises[0].restSecs == 15)
+        let routine = try #require(try open().fetch(FetchDescriptor<Routine>()).first)
+        #expect(routine.exercises.map(\.name) == ["Hangboard", "x"])
+        #expect(routine.exercises[0].restSecs == 15)
     }
 }
