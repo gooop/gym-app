@@ -111,6 +111,7 @@ struct WorkoutView: View {
                 .padding(.horizontal, 22).padding(.top, 60)
 
                 StageCard(step: cur, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: t.hex, fill: t.fill)
+                    .id(session.index)
                     .padding(.horizontal, 16).padding(.top, 128)
 
                 Text(ups.isEmpty ? "LAST STEP" : "UP NEXT")
@@ -158,6 +159,8 @@ struct StageCard: View {
     let remaining: Double
     let tint: Color
     let fill: Color
+    // One linear animation per step (see .id below): smooth, and never retargeted by ticks.
+    @State private var drained = false
 
     var chip: String {
         if step.kind == .rest, let next {
@@ -174,12 +177,12 @@ struct StageCard: View {
             Text(step.name).font(.system(size: 28, weight: .bold)).multilineTextAlignment(.center)
             Spacer(minLength: 0)
             if step.secs > 0 {
-                let fraction = max(0, min(1, remaining / Double(step.secs)))
                 ZStack {
                     Circle().stroke(.white.opacity(0.13), lineWidth: 14)
-                    Circle().trim(from: 0, to: fraction)
+                    Circle().trim(from: 0, to: drained ? 0 : 1)
                         .stroke(tint, style: StrokeStyle(lineWidth: 14, lineCap: .butt))
                         .rotationEffect(.degrees(-90))
+                        .animation(.linear(duration: Double(step.secs)), value: drained)
                     VStack(spacing: 2) {
                         Text(clock(remaining)).font(.system(size: 68, weight: .light)).monospacedDigit().tracking(-2)
                         Text(step.kind == .rest ? "rest remaining" : "remaining")
@@ -199,6 +202,7 @@ struct StageCard: View {
         .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 24)
         .frame(maxWidth: .infinity).frame(height: 388)
         .glassEffect(.regular, in: .rect(cornerRadius: 38))
+        .onAppear { drained = true }
     }
 }
 

@@ -39,6 +39,16 @@ struct ModelTests {
         s.exit()
     }
 
+    @Test func remainingChangesOnlyOnWholeSeconds() {
+        let s = Session()
+        s.start(Routine.all[0]) // 30s hang
+        s.tick(now: .now.addingTimeInterval(10.5))
+        #expect(s.remaining == 20)
+        s.tick(now: .now.addingTimeInterval(10.7))
+        #expect(s.remaining == 20)
+        s.exit()
+    }
+
     @Test func lastStepFinishes() {
         let s = Session()
         s.start(Routine(id: "t", name: "T", groups: [Group(name: "A", reps: 5)]))
