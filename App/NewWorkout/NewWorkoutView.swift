@@ -71,6 +71,8 @@ struct NewWorkoutView: View {
                                 rest = exercise.restSecs
                             }
                         }
+                        // shortcut: same fade as WorkoutView, copied not shared; share it when a third list needs it.
+                        .opacity(max(0.5, 1 - Double(items.firstIndex { $0.id == exercise.id } ?? 0) * 0.07))
                     }
                     .reorderable() // hold and drag
                 }
@@ -84,24 +86,25 @@ struct NewWorkoutView: View {
                     }
                 }
                 .sensoryFeedback(.selection, trigger: tickHeight) // a tick on lift, then one for each row passed
-                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 20)
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 110) // room to scroll the last card above the buttons
             }
             .scrollIndicators(.hidden)
-
-            HStack {
-                HoldToExit(tint: .orange, purpose: "discard workout", action: exit)
-                Spacer()
-                Button {
-                    if save(title, items, in: context) {
-                        exit()
-                    } else {
-                        duplicate = true
-                    }
-                } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
-                    .primaryCapsule()
-                    .disabled(items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(items.isEmpty ? 0.4 : 1)
+            .overlay(alignment: .bottom) { // over the list, so cards scroll under the buttons
+                HStack {
+                    HoldToExit(tint: .orange, purpose: "discard workout", action: exit)
+                    Spacer()
+                    Button {
+                        if save(title, items, in: context) {
+                            exit()
+                        } else {
+                            duplicate = true
+                        }
+                    } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
+                        .primaryCapsule()
+                        .disabled(items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(items.isEmpty ? 0.4 : 1)
+                }
+                .padding(.horizontal, 16).padding(.bottom, 26)
             }
-            .padding(.horizontal, 16).padding(.bottom, 26)
         }
         .frame(maxHeight: .infinity, alignment: .top)
     }
