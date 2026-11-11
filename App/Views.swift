@@ -112,9 +112,6 @@ struct WorkoutView: View {
 
                 HoldToExit(session: session, tint: t)
                     .padding(.leading, 20).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 30)
-                Text("Keep holding to exit").font(.system(size: 13, weight: .semibold)).foregroundStyle(t)
-                    .opacity(session.hold > 0.05 ? 1 : 0).padding(.leading, 100)
-                    .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 52)
             }
             .animation(.smooth(duration: 0.45), value: session.index)
         }
@@ -234,7 +231,7 @@ struct HoldToExit: View {
                 .opacity(holding ? 1 : 0) // not animated: hides the round-cap dot at rest
             Image(systemName: "xmark").font(.system(size: 20, weight: .bold)).frame(width: 60, height: 60)
                 .glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Hold for 1.5 seconds to exit workout")
+                .accessibilityLabel("Hold for half a second to exit workout")
                 .accessibilityAddTraits(.isButton)
                 .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { down in
                     holding = down

@@ -1,7 +1,7 @@
 import Foundation
 
 let repSeconds = 40
-let holdSeconds = 1.5 // hold-to-exit duration
+let holdSeconds = 0.5 // hold-to-exit duration
 
 struct Group: Sendable {
     var name: String
