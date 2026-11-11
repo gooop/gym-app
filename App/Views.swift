@@ -6,10 +6,25 @@ func tone(for step: Step) -> Color {
     step.kind == .rest ? .green : .orange
 }
 
-/// Opaque grouped-list card, like the Clock app rows.
 extension View {
+    /// Opaque grouped-list card, like the Clock app rows.
     func card(_ radius: CGFloat) -> some View {
         background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: radius))
+    }
+
+    /// The tall card at the top of the workout and new-workout screens.
+    func tallCard() -> some View {
+        frame(maxWidth: .infinity).frame(height: 388).card(38)
+    }
+
+    /// Small capital heading above a list.
+    func sectionLabel() -> some View {
+        font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
+    }
+
+    /// Orange glass capsule, for the main action of a screen.
+    func primaryCapsule() -> some View {
+        buttonStyle(.plain).glassEffect(.regular.tint(Color.orange.opacity(0.26)).interactive(), in: .capsule)
     }
 }
 
@@ -106,7 +121,7 @@ struct WorkoutView: View {
                 .padding(.horizontal, 16).padding(.top, 128)
 
                 Text(session.isLast ? "LAST STEP" : "UP NEXT")
-                    .font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
+                    .sectionLabel()
                     .padding(.leading, 24).padding(.top, 534)
 
                 ScrollView {
@@ -186,8 +201,7 @@ struct StageCard: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 24)
-        .frame(maxWidth: .infinity).frame(height: 388)
-        .card(38)
+        .tallCard()
         .offset(x: drag).rotationEffect(.degrees(drag / 40)).opacity(flung ? 0 : 1)
         .gesture(
             DragGesture()
@@ -274,8 +288,7 @@ struct DoneView: View {
             Button { session.exit() } label: {
                 Text("Back to workouts").font(.system(size: 17, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 56)
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.tint(Color.orange.opacity(0.26)).interactive(), in: .capsule)
+            .primaryCapsule()
             .padding(.top, 22)
         }
         .padding(.horizontal, 28).padding(.top, 40).padding(.bottom, 28)
@@ -348,7 +361,7 @@ struct NewWorkoutView: View {
             .padding(.horizontal, 16)
 
             Text(items.isEmpty ? "NOTHING ADDED YET" : "ADDED")
-                .font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
+                .sectionLabel()
                 .padding(.leading, 24).padding(.top, 18)
 
             ScrollView {
@@ -375,7 +388,7 @@ struct NewWorkoutView: View {
                 HoldToExit(tint: .orange, label: "Hold for half a second to discard workout") { session.exit() }
                 Spacer()
                 Button { duplicate = !session.save(title, items, in: context) } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
-                    .buttonStyle(.plain).glassEffect(.regular.tint(Color.orange.opacity(0.26)).interactive(), in: .capsule)
+                    .primaryCapsule()
                     .disabled(items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(items.isEmpty ? 0.4 : 1)
             }
             .padding(.horizontal, 16).padding(.bottom, 26)
@@ -398,8 +411,7 @@ struct NewWorkoutView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 22).padding(.top, 74).padding(.bottom, 20)
-        .frame(maxWidth: .infinity).frame(height: 388)
-        .card(38)
+        .tallCard()
         .overlay(alignment: .topLeading) {
             CircleButton(icon: "arrow.counterclockwise", label: "Reset") { draft = Draft(); editing = nil }
                 .disabled(draft == Draft() && editing == nil).padding(14)
@@ -418,8 +430,7 @@ struct NewWorkoutView: View {
             Spacer(minLength: 0)
         }
         .padding(22)
-        .frame(maxWidth: .infinity).frame(height: 388)
-        .card(38)
+        .tallCard()
         .overlay(alignment: .bottomLeading) { CircleButton(icon: "xmark", label: "No rest") { finish(rest: 0) }.padding(14) }
         .overlay(alignment: .bottomTrailing) { CircleButton(icon: "checkmark", label: "Add rest", tint: .green) { finish(rest: rest) }.padding(14) }
     }
