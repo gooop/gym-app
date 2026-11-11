@@ -50,9 +50,9 @@ struct Step: Equatable, Sendable {
     }
 }
 
-func expand(_ exercies: [Exercise]) -> [Step] {
+func expand(_ exercises: [Exercise]) -> [Step] {
     var out: [Step] = []
-    for exercise in exercies {
+    for exercise in exercises {
         for s in 1 ... exercise.sets {
             out.append(Step(kind: .work, name: exercise.name, secs: exercise.timeSecs, reps: exercise.reps, set: s, sets: exercise.sets))
             if exercise.restSecs > 0 {
@@ -95,9 +95,10 @@ struct Draft: Equatable {
         reps = exercise.reps > 0 ? String(exercise.reps) : ""; sets = exercise.sets > 1 ? String(exercise.sets) : ""
     }
 
+    /// Capped, because expand() makes a step per set.
     var setCount: Int {
         min(Int(sets) ?? 0, 99)
-    } // expand() makes a step per set
+    }
     /// nil until the name and the time or reps are valid.
     var exercise: Exercise? {
         let n = name.trimmingCharacters(in: .whitespaces)

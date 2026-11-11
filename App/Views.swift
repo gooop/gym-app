@@ -98,9 +98,9 @@ struct WorkoutView: View {
                 .padding(.horizontal, 22).padding(.top, 60)
 
                 StageCard(step: cur, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: t) { [i = session.index] in
-                    if session.index == i {
+                    if session.index == i { // timer may have advanced during the fling
                         session.advance()
-                    } // timer may have advanced during the fling
+                    }
                 }
                 .id(session.index)
                 .transition(.asymmetric(insertion: .opacity, removal: .discard)) // thrown to the left, slightly down
@@ -360,11 +360,11 @@ struct NewWorkoutView: View {
 
             ScrollView {
                 VStack(spacing: 10) {
-                    ForEach(items) { g in
-                        ExerciseRow(group: g) {
-                            editing = items.firstIndex { $0.id == g.id }; draft = Draft(g)
-                            if g.restSecs > 0 {
-                                rest = g.restSecs
+                    ForEach(items) { exercise in
+                        ExerciseRow(exercise: exercise) {
+                            editing = items.firstIndex { $0.id == exercise.id }; draft = Draft(exercise)
+                            if exercise.restSecs > 0 {
+                                rest = exercise.restSecs
                             }
                         }
                     }
@@ -432,39 +432,39 @@ struct NewWorkoutView: View {
     }
 
     private func commit() {
-        guard let g = draft.exercise else { return }
+        guard let exercise = draft.exercise else { return }
         if draft.setCount > 0 {
-            pending = g
+            pending = exercise
         } else {
-            store(g)
+            store(exercise)
         }
     }
 
     private func finish(rest r: Int) {
-        guard var g = pending else { return }
-        g.restSecs = r
-        store(g)
+        guard var exercise = pending else { return }
+        exercise.restSecs = r
+        store(exercise)
     }
 
-    private func store(_ g: Exercise) {
+    private func store(_ exercise: Exercise) {
         if let editing {
-            items[editing] = g
+            items[editing] = exercise
         } else {
-            items.append(g)
+            items.append(exercise)
         }
         editing = nil; pending = nil; draft = Draft()
     }
 }
 
 struct ExerciseRow: View {
-    let group: Exercise
+    let exercise: Exercise
     let edit: () -> Void
 
     var detail: String {
-        var parts = [group.timeSecs > 0 ? spoken(group.timeSecs) : "\(group.reps) reps",
-                     "\(group.sets) \(group.sets == 1 ? "set" : "sets")"]
-        if group.restSecs > 0 {
-            parts.append("rest \(spoken(group.restSecs))")
+        var parts = [exercise.timeSecs > 0 ? spoken(exercise.timeSecs) : "\(exercise.reps) reps",
+                        "\(exercise.sets) \(exercise.sets == 1 ? "set" : "sets")"]
+        if exercise.restSecs > 0 {
+            parts.append("rest \(spoken(exercise.restSecs))")
         }
         return parts.joined(separator: " · ")
     }
@@ -473,11 +473,11 @@ struct ExerciseRow: View {
         HStack(spacing: 12) {
             Image(systemName: "line.3.horizontal").font(.system(size: 18)).foregroundStyle(.secondary).frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(group.name).font(.system(size: 17, weight: .semibold)).lineLimit(1)
+                Text(exercise.name).font(.system(size: 17, weight: .semibold)).lineLimit(1)
                 Text(detail).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
-            CircleButton(icon: "pencil", label: "Edit \(group.name)", size: 44, action: edit)
+            CircleButton(icon: "pencil", label: "Edit \(exercise.name)", size: 44, action: edit)
         }
         .padding(.leading, 18).padding(.trailing, 14).frame(height: 72)
         .card(26)

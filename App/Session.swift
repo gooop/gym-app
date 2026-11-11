@@ -68,9 +68,9 @@ final class Session {
             let rem = endAt.timeIntervalSince(now)
             if rem <= 0 {
                 advance(now: now)
-            } else if rem.rounded(.up) != remaining {
+            } else if rem.rounded(.up) != remaining { // whole seconds: the UI shows nothing finer
                 remaining = rem.rounded(.up)
-            } // whole seconds: the UI shows nothing finer
+            }
         }
     }
 
