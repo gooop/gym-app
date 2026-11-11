@@ -45,12 +45,14 @@ struct HoldToExit: View {
                     timer?.cancel()
                     timer = down ? Task {
                         try? await Task.sleep(for: .seconds(holdSeconds)); if !Task.isCancelled {
+                            UINotificationFeedbackGenerator().notificationOccurred(.success) // not sensoryFeedback: action() removes this view
                             action()
                         }
                     } : nil
                 })
         }
         .frame(width: 68, height: 68)
+        .sensoryFeedback(trigger: holding) { _, down in .impact(weight: down ? .medium : .light) } // press, then early release
     }
 }
 
