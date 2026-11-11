@@ -1,16 +1,17 @@
 import SwiftUI
 
 struct RootView: View {
-    let session: Session
+    enum Screen { case list, new, workout(Session) }
+
+    @State private var screen = Screen.list
 
     var body: some View {
         ZStack {
             Color(.systemGroupedBackground)
-            switch session.screen {
-            case .list: ListView(start: session.start, new: session.openNew)
-            case .workout: WorkoutView(session: session)
-            case .done: DoneView(name: session.routine?.name ?? "", exit: session.exit)
-            case .new: NewWorkoutView(exit: session.exit)
+            switch screen {
+            case .list: ListView(start: { screen = .workout(Session($0)) }, new: { screen = .new })
+            case .new: NewWorkoutView { screen = .list }
+            case .workout(let session): WorkoutView(session: session) { screen = .list }
             }
         }
         .ignoresSafeArea()

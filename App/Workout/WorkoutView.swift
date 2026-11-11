@@ -7,13 +7,16 @@ func tone(for step: Step) -> Color {
 
 struct WorkoutView: View {
     let session: Session
+    let exit: () -> Void
 
     var body: some View {
-        if let step = session.current {
+        if session.isDone {
+            DoneView(name: session.name, exit: exit)
+        } else if let step = session.current {
             let tint = tone(for: step)
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(session.routine?.name ?? "").font(.system(size: 28, weight: .bold)).lineLimit(1)
+                    Text(session.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
                     Text("Step \(session.index + 1) of \(session.steps.count)")
                         .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
                 }
@@ -45,7 +48,7 @@ struct WorkoutView: View {
                 .scrollIndicators(.hidden)
                 .padding(.top, 560)
 
-                HoldToExit(tint: tint, purpose: "exit workout") { session.exit() }
+                HoldToExit(tint: tint, purpose: "exit workout") { session.stop(); exit() }
                     .padding(.leading, 20).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 30)
             }
             .animation(.smooth(duration: 0.45), value: session.index)

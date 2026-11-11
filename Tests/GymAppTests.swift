@@ -64,28 +64,25 @@ struct ModelTests {
 
 @MainActor struct SessionTests {
     @Test func timedStepAdvancesWhenTimerEnds() {
-        let session = Session()
-        session.start(Routine(name: "T", exercises: [hang])) // first step: 30s hang
+        let session = Session(Routine(name: "T", exercises: [hang])) // first step: 30s hang
         session.tick(now: .now.addingTimeInterval(31))
         #expect(session.index == 1)
-        session.exit()
+        session.stop()
     }
 
     @Test func remainingChangesOnlyOnWholeSeconds() {
-        let session = Session()
-        session.start(Routine(name: "T", exercises: [hang])) // 30s hang
+        let session = Session(Routine(name: "T", exercises: [hang])) // 30s hang
         session.tick(now: .now.addingTimeInterval(10.5))
         #expect(session.remaining == 20)
         session.tick(now: .now.addingTimeInterval(10.7))
         #expect(session.remaining == 20)
-        session.exit()
+        session.stop()
     }
 
     @Test func lastStepFinishes() {
-        let session = Session()
-        session.start(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
+        let session = Session(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
         session.advance()
-        #expect(session.screen == .done)
+        #expect(session.isDone)
     }
 }
 

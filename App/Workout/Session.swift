@@ -1,15 +1,14 @@
 import Foundation
 import Observation
 
+/// One run of a routine: its steps and the timer.
 @MainActor @Observable
 final class Session {
-    enum Screen { case list, workout, done, new }
-
-    private(set) var screen = Screen.list
-    private(set) var routine: Routine?
-    private(set) var steps: [Step] = []
+    let name: String
+    let steps: [Step]
     private(set) var index = 0
     private(set) var remaining = 0.0
+    private(set) var isDone = false
 
     private var endAt: Date?
     private var ticker: Task<Void, Never>?
@@ -22,43 +21,40 @@ final class Session {
         index == steps.count - 1
     }
 
-    func start(_ routine: Routine) {
-        self.routine = routine
+    init(_ routine: Routine) {
+        name = routine.name
         steps = expand(routine.exercises)
         enter(0)
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
-                self?.tick(now: .now)
+                guard let self else { return } // nothing holds the session now
+                tick(now: .now)
             }
         }
     }
 
     func advance(now: Date = .now) {
         if index + 1 >= steps.count {
-            finish(.done)
+            stop()
+            isDone = true
         } else {
             enter(index + 1, now: now)
         }
     }
 
-    func exit() {
-        finish(.list)
-    }
-
-    func openNew() {
-        screen = .new
+    func stop() {
+        endAt = nil
+        ticker?.cancel(); ticker = nil
     }
 
     func tick(now: Date) {
-        guard screen == .workout else { return }
-        if let endAt {
-            let left = endAt.timeIntervalSince(now)
-            if left <= 0 {
-                advance(now: now)
-            } else if left.rounded(.up) != remaining { // whole seconds: the UI shows nothing finer
-                remaining = left.rounded(.up)
-            }
+        guard let endAt else { return }
+        let left = endAt.timeIntervalSince(now)
+        if left <= 0 {
+            advance(now: now)
+        } else if left.rounded(.up) != remaining { // whole seconds: the UI shows nothing finer
+            remaining = left.rounded(.up)
         }
     }
 
@@ -67,12 +63,5 @@ final class Session {
         endAt = secs > 0 ? now.addingTimeInterval(Double(secs)) : nil
         index = number
         remaining = Double(secs)
-        screen = .workout
-    }
-
-    private func finish(_ to: Screen) {
-        endAt = nil
-        ticker?.cancel(); ticker = nil
-        screen = to
     }
 }
