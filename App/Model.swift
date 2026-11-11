@@ -81,6 +81,12 @@ func estMinutes(_ steps: [Step]) -> Int {
     return max(1, Int((Double(total) / 60).rounded()))
 }
 
+extension Array {
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
+    }
+}
+
 /// Form state of the New Workout card.
 struct Draft: Equatable {
     var name = ""

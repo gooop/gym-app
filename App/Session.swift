@@ -16,7 +16,7 @@ final class Session {
     private var ticker: Task<Void, Never>?
 
     var current: Step? {
-        steps.indices.contains(index) ? steps[index] : nil
+        steps[safe: index]
     }
 
     var isLast: Bool {
