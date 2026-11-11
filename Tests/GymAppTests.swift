@@ -27,8 +27,6 @@ struct ModelTests {
 }
 
 @MainActor struct SessionTests {
-    let t0 = Date(timeIntervalSince1970: 0)
-
     @Test func timedStepAdvancesWhenTimerEnds() {
         let s = Session()
         s.start(Routine(name: "T", exercises: [hang])) // first step: 30s hang

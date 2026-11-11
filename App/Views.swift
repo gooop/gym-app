@@ -2,8 +2,8 @@ import SwiftData
 import SwiftUI
 
 /// Clock-app palette: system orange for work, system green for rest.
-func tone(for step: Step?) -> Color {
-    step?.kind == .rest ? .green : .orange
+func tone(for step: Step) -> Color {
+    step.kind == .rest ? .green : .orange
 }
 
 /// Opaque grouped-list card, like the Clock app rows.
