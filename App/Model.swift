@@ -109,10 +109,11 @@ struct Draft: Equatable {
     var exercise: Exercise? {
         let n = name.trimmingCharacters(in: .whitespaces)
         guard !n.isEmpty else { return nil }
+        let count = max(1, setCount)
         if timed {
-            return Exercise(name: n, timeSecs: secs, sets: max(1, setCount))
+            return Exercise(name: n, timeSecs: secs, sets: count)
         }
         guard let r = Int(reps), r > 0 else { return nil }
-        return Exercise(name: n, reps: r, sets: max(1, setCount))
+        return Exercise(name: n, reps: r, sets: count)
     }
 }

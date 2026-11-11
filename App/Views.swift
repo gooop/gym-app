@@ -137,7 +137,7 @@ struct WorkoutView: View {
                 .scrollIndicators(.hidden)
                 .padding(.top, 560)
 
-                HoldToExit(tint: t, label: "Hold for half a second to exit workout") { session.exit() }
+                HoldToExit(tint: t, purpose: "exit workout") { session.exit() }
                     .padding(.leading, 20).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 30)
             }
             .animation(.smooth(duration: 0.45), value: session.index)
@@ -245,7 +245,7 @@ struct UpcomingRow: View {
 
 struct HoldToExit: View {
     let tint: Color
-    let label: String
+    let purpose: String
     let action: () -> Void
     @State private var holding = false
     @State private var timer: Task<Void, Never>?
@@ -257,7 +257,7 @@ struct HoldToExit: View {
                 .opacity(holding ? 1 : 0) // not animated: hides the round-cap dot at rest
             Image(systemName: "xmark").font(.system(size: 20, weight: .bold)).frame(width: 60, height: 60)
                 .glassEffect(.regular, in: .circle)
-                .accessibilityLabel(label)
+                .accessibilityLabel("Hold for half a second to \(purpose)") // holdSeconds, in words
                 .accessibilityAddTraits(.isButton)
                 .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { down in
                     holding = down
@@ -385,7 +385,7 @@ struct NewWorkoutView: View {
             .scrollIndicators(.hidden)
 
             HStack {
-                HoldToExit(tint: .orange, label: "Hold for half a second to discard workout") { session.exit() }
+                HoldToExit(tint: .orange, purpose: "discard workout") { session.exit() }
                 Spacer()
                 Button { duplicate = !session.save(title, items, in: context) } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
                     .primaryCapsule()
