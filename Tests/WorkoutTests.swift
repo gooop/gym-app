@@ -66,6 +66,12 @@ struct StepTests {
     }
 }
 
+struct DoneTests {
+    @Test func quotesFileHasQuotesAndNoEmptyLine() {
+        #expect(quotes.contains("Go you!") && !quotes.contains(""))
+    }
+}
+
 @MainActor struct SessionTests {
     @Test func timedStepAdvancesWhenTimerEnds() {
         let session = Session(Routine(name: "T", exercises: [hang])) // first step: 30s hang

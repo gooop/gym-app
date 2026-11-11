@@ -3,6 +3,7 @@ import SwiftUI
 struct DoneView: View {
     let name: String
     let exit: () -> Void
+    @State private var quote = quotes.randomElement() ?? "" // state: chosen one time for each finish
 
     var body: some View {
         VStack(spacing: 10) {
@@ -13,6 +14,8 @@ struct DoneView: View {
                 .padding(.bottom, 10)
             Text("Workout complete").font(.system(size: 30, weight: .bold))
             Text(name).font(.system(size: 16)).foregroundStyle(.secondary)
+            Text("“\(quote)”").font(.system(size: 16, weight: .medium, design: .rounded)).foregroundStyle(Color.orange)
+                .multilineTextAlignment(.center)
             Button(action: exit) {
                 Text("Back to workouts").font(.system(size: 17, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 56)
             }
