@@ -56,13 +56,13 @@ struct ModelTests {
         #expect(s.screen == .done)
     }
 
-    @Test func holdTwoSecondsExits() {
+    @Test func holdExitsAfterHoldSeconds() {
         let s = Session()
         s.start(Routine.all[1])
         s.holdStart(now: t0)
-        s.tick(now: t0.addingTimeInterval(1))
+        s.tick(now: t0.addingTimeInterval(holdSeconds - 0.1))
         #expect(s.screen == .workout)
-        s.tick(now: t0.addingTimeInterval(2))
+        s.tick(now: t0.addingTimeInterval(holdSeconds))
         #expect(s.screen == .list)
     }
 }

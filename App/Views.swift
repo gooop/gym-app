@@ -230,15 +230,18 @@ struct UpcomingRow: View {
 struct HoldToExit: View {
     let session: Session
     let tint: Color
+    @State private var holding = false
 
     var body: some View {
         ZStack {
-            Circle().trim(from: 0, to: session.hold).stroke(tint, lineWidth: 5).rotationEffect(.degrees(-90))
+            Circle().trim(from: 0, to: holding ? 1 : 0).stroke(tint, lineWidth: 5).rotationEffect(.degrees(-90))
+                .animation(holding ? .linear(duration: holdSeconds) : .easeOut(duration: 0.2), value: holding)
             Image(systemName: "xmark").font(.system(size: 20, weight: .bold)).frame(width: 60, height: 60)
                 .glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Hold for 2 seconds to exit workout")
+                .accessibilityLabel("Hold for 1.5 seconds to exit workout")
                 .accessibilityAddTraits(.isButton)
                 .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { down in
+                    holding = down
                     down ? session.holdStart() : session.holdEnd()
                 })
         }

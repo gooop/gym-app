@@ -45,7 +45,7 @@ final class Session {
     func tick(now: Date) {
         guard screen == .workout else { return }
         if let holdAt {
-            hold = now.timeIntervalSince(holdAt) / 2
+            hold = now.timeIntervalSince(holdAt) / holdSeconds
             if hold >= 1 { exit(); return }
         }
         if let endAt {
