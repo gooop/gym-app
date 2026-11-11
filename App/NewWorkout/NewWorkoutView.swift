@@ -68,6 +68,7 @@ struct NewWorkoutView: View {
                 .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { difference in
                     withAnimation { items.move(ids: difference.sources, before: difference.destination.position) }
                 }
+                .sensoryFeedback(.selection, trigger: items.map(\.id)) { old, new in Set(old) == Set(new) } // a reorder only, not an add or an edit
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 20)
             }
             .scrollIndicators(.hidden)
