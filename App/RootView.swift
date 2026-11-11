@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RootView: View {
-    enum Screen { case list, new, workout(Session) }
+    enum Screen { case list, new(Routine?), workout(Session) } // new(routine) opens on that workout
 
     @State private var screen = Screen.list
     @State private var visit = 0 // a new identity for each screen change: a screen that fades out is not used again for the next one
@@ -11,8 +11,8 @@ struct RootView: View {
             Color(.systemGroupedBackground)
             Group {
                 switch screen {
-                case .list: ListView(start: { show(.workout(Session($0))) }, new: { show(.new) })
-                case .new: NewWorkoutView { show(.list) }
+                case .list: ListView(start: { show(.workout(Session($0))) }, new: { show(.new(nil)) }, edit: { show(.new($0)) })
+                case .new(let routine): NewWorkoutView(routine: routine) { show(.list) }
                 case .workout(let session): WorkoutView(session: session) { show(.list) }
                 }
             }

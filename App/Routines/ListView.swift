@@ -4,6 +4,7 @@ import SwiftUI
 struct ListView: View {
     let start: (Routine) -> Void
     let new: () -> Void
+    let edit: (Routine) -> Void
     @Environment(\.modelContext) private var context
     @Query(sort: \Routine.created) private var routines: [Routine]
 
@@ -27,6 +28,7 @@ struct ListView: View {
                             .buttonStyle(.plain)
                             .swipeActions { // the system does the full swipe: the haptic, then the first action
                                 Button("Delete", systemImage: "trash", role: .destructive) { delete(routine, in: context) }
+                                Button("Edit", systemImage: "pencil") { edit(routine) }
                             }
                     }
                 }

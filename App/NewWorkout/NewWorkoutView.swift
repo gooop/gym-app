@@ -30,6 +30,15 @@ struct NewWorkoutView: View {
     @State private var rest = 60
     @State private var tickHeight = 0.0 // drag height of the last reorder haptic
 
+    /// With a routine, the screen opens on that workout.
+    /// shortcut: Save does not change the routine (the same name is refused, a new name makes a copy), upgrade in the edit story.
+    init(routine: Routine? = nil, exit: @escaping () -> Void) {
+        self.exit = exit
+        if let routine {
+            _title = State(initialValue: routine.name); _items = State(initialValue: routine.exercises)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
