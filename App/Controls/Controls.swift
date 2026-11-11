@@ -22,6 +22,8 @@ extension View {
     }
 }
 
+let holdSeconds = 0.5 // hold-to-exit duration
+
 struct HoldToExit: View {
     let tint: Color
     let purpose: String
