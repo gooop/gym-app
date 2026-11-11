@@ -2,6 +2,8 @@ import Foundation
 import Testing
 @testable import GymApp
 
+let hang = Group(name: "Hangboard", timeSecs: 30, restSecs: 15, sets: 3)
+
 struct ModelTests {
     @Test func clockRoundsUpAndPads() {
         #expect(clock(0) == "0:00")
@@ -11,20 +13,15 @@ struct ModelTests {
     }
 
     @Test func expandInterleavesRestAndDropsTrailingRest() {
-        let steps = expand(Routine(id: "t", name: "T", groups: [Group(name: "A", reps: 5, restSecs: 30, sets: 2)]))
+        let steps = expand([Group(name: "A", reps: 5, restSecs: 30, sets: 2)])
         #expect(steps.map(\.kind) == [.work, .rest, .work])
         #expect(steps.last?.set == 2)
     }
 
-    @Test func climbingWarmupMatchesMockup() {
-        let r = Routine.all[0]
+    @Test func metaCountsExercisesAndMinutes() {
+        let r = Routine(id: "t", name: "T", groups: [hang] + (1...4).map { Group(name: "E\($0)", reps: 10) })
         #expect(r.steps.count == 10) // 3 hangs + 3 rests + 4 rep exercises
         #expect(r.meta == "5 exercises · ~5 min") // 90s + 45s rest + 4×40s = 295s
-    }
-
-    @Test(arguments: Routine.all)
-    func everyRoutineEndsOnWork(r: Routine) {
-        #expect(r.steps.last?.kind == .work)
     }
 }
 
@@ -33,7 +30,7 @@ struct ModelTests {
 
     @Test func timedStepAdvancesWhenTimerEnds() {
         let s = Session()
-        s.start(Routine.all[0]) // first step: 30s hang
+        s.start(Routine(id: "t", name: "T", groups: [hang])) // first step: 30s hang
         s.tick(now: .now.addingTimeInterval(31))
         #expect(s.index == 1)
         s.exit()
@@ -41,7 +38,7 @@ struct ModelTests {
 
     @Test func remainingChangesOnlyOnWholeSeconds() {
         let s = Session()
-        s.start(Routine.all[0]) // 30s hang
+        s.start(Routine(id: "t", name: "T", groups: [hang])) // 30s hang
         s.tick(now: .now.addingTimeInterval(10.5))
         #expect(s.remaining == 20)
         s.tick(now: .now.addingTimeInterval(10.7))

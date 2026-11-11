@@ -19,7 +19,7 @@ struct Routine: Identifiable, Sendable {
 
     var preview: String { groups.map(\.name).joined(separator: " · ") }
     var meta: String { "\(groups.count) exercises · ~\(estMinutes(steps)) min" }
-    var steps: [Step] { expand(self) }
+    var steps: [Step] { expand(groups) }
 }
 
 struct Step: Equatable, Sendable {
@@ -34,9 +34,9 @@ struct Step: Equatable, Sendable {
     var setLabel: String { sets > 1 ? "Set \(set) of \(sets)" : "Single set" }
 }
 
-func expand(_ r: Routine) -> [Step] {
+func expand(_ groups: [Group]) -> [Step] {
     var out: [Step] = []
-    for g in r.groups {
+    for g in groups {
         for s in 1...g.sets {
             out.append(Step(kind: .work, name: g.name, secs: g.timeSecs, reps: g.reps, set: s, sets: g.sets))
             if g.restSecs > 0 {
