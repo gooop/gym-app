@@ -37,3 +37,9 @@ struct Exercise: Identifiable, Sendable, Codable {
 }
 
 let repSeconds = 40 // assumed duration of a reps step
+
+/// Saves at once: the autosave loses the delete if the app stops soon after.
+func delete(_ routine: Routine, in context: ModelContext) {
+    context.delete(routine)
+    try? context.save() // shortcut: a failed save is silent, show an error when the app has an error UI
+}

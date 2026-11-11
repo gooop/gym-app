@@ -4,6 +4,7 @@ import SwiftUI
 struct ListView: View {
     let start: (Routine) -> Void
     let new: () -> Void
+    @Environment(\.modelContext) private var context
     @Query(sort: \Routine.created) private var routines: [Routine]
 
     var body: some View {
@@ -24,11 +25,15 @@ struct ListView: View {
                     ForEach(routines) { routine in
                         Button { start(routine) } label: { RoutineRow(routine: routine) }
                             .buttonStyle(.plain)
+                            .swipeActions { // the system does the full swipe: the haptic, then the first action
+                                Button("Delete", systemImage: "trash", role: .destructive) { delete(routine, in: context) }
+                            }
                     }
                 }
                 .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 44)
             }
             .scrollIndicators(.hidden)
+            .swipeActionsContainer() // one open row at a time; a scroll or a tap outside closes it
         }
     }
 }

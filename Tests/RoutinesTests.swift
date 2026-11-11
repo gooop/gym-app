@@ -24,6 +24,20 @@ struct RoutineTests {
         #expect(Routine(name: "T", exercises: []).estMinutes == 1)
     }
 
+    @Test func deletedWorkoutIsGoneFromDisk() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString) // a directory, because SQLite adds -wal and -shm files
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = ModelConfiguration(url: dir.appending(path: "t.store"))
+        let open = { try ModelContext(ModelContainer(for: Routine.self, configurations: file)) }
+        let context = try open()
+        let (keep, remove) = (Routine(name: "Keep", exercises: [hang]), Routine(name: "Remove", exercises: [hang]))
+        context.insert(keep); context.insert(remove)
+        try context.save()
+        delete(remove, in: context)
+        #expect(try open().fetch(FetchDescriptor<Routine>()).map(\.name) == ["Keep"])
+    }
+
     /// The estimate and expand() each know that the last rest is dropped; this keeps them the same.
     @Test func estimateAgreesWithTheExpandedSteps() {
         let exercises = [hang, Exercise(name: "A", reps: 5, restSecs: 100, sets: 4), hang]
