@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 /// "3 min 24 sec"; a zero part is dropped.
 func spoken(_ secs: Int) -> String {
@@ -34,4 +35,14 @@ struct Draft: Equatable {
         guard let repCount = Int(reps), repCount > 0 else { return nil }
         return Exercise(name: trimmed, reps: repCount, sets: count)
     }
+}
+
+/// Returns false when a workout already has that name.
+func save(_ name: String, _ exercises: [Exercise], in context: ModelContext) -> Bool {
+    let trimmed = name.trimmingCharacters(in: .whitespaces)
+    let same = FetchDescriptor<Routine>(predicate: #Predicate { $0.name == trimmed })
+    guard !trimmed.isEmpty, (try? context.fetchCount(same)) ?? 0 == 0 else { return false } // a failed check is not a duplicate
+    context.insert(Routine(name: trimmed, exercises: exercises))
+    try? context.save() // shortcut: a failed save is silent, show an error when the app has an error UI
+    return true
 }

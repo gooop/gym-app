@@ -75,7 +75,13 @@ struct NewWorkoutView: View {
             HStack {
                 HoldToExit(tint: .orange, purpose: "discard workout") { session.exit() }
                 Spacer()
-                Button { duplicate = !session.save(title, items, in: context) } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
+                Button {
+                    if save(title, items, in: context) {
+                        session.exit()
+                    } else {
+                        duplicate = true
+                    }
+                } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
                     .primaryCapsule()
                     .disabled(items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(items.isEmpty ? 0.4 : 1)
             }

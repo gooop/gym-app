@@ -93,10 +93,10 @@ struct ModelTests {
     let container = try! ModelContainer(for: Routine.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
 
     @Test func saveRejectsExistingNameCaseSensitively() {
-        let (session, context) = (Session(), ModelContext(container))
-        #expect(session.save("A", [Exercise(name: "x", reps: 1)], in: context))
-        #expect(!session.save("A", [], in: context))
-        #expect(session.save("a", [], in: context))
+        let context = ModelContext(container)
+        #expect(save("A", [Exercise(name: "x", reps: 1)], in: context))
+        #expect(!save("A", [], in: context))
+        #expect(save("a", [], in: context))
     }
 
     @Test func savedWorkoutReadsBackFromDisk() throws {
@@ -105,7 +105,7 @@ struct ModelTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = ModelConfiguration(url: dir.appending(path: "t.store"))
         let open = { try ModelContext(ModelContainer(for: Routine.self, configurations: file)) }
-        #expect(try Session().save("A", [hang, Exercise(name: "x", reps: 1)], in: open()))
+        #expect(try save("A", [hang, Exercise(name: "x", reps: 1)], in: open()))
         let routine = try #require(try open().fetch(FetchDescriptor<Routine>()).first)
         #expect(routine.exercises.map(\.name) == ["Hangboard", "x"])
         #expect(routine.exercises[0].restSecs == 15)

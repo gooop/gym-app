@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import SwiftData
 
 @MainActor @Observable
 final class Session {
@@ -49,17 +48,6 @@ final class Session {
 
     func openNew() {
         screen = .new
-    }
-
-    /// Returns false when a workout already has that name.
-    func save(_ name: String, _ exercises: [Exercise], in context: ModelContext) -> Bool {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        let same = FetchDescriptor<Routine>(predicate: #Predicate { $0.name == trimmed })
-        guard !trimmed.isEmpty, (try? context.fetchCount(same)) ?? 0 == 0 else { return false } // a failed check is not a duplicate
-        context.insert(Routine(name: trimmed, exercises: exercises))
-        try? context.save() // shortcut: a failed save is silent, show an error when the app has an error UI
-        screen = .list
-        return true
     }
 
     func tick(now: Date) {
