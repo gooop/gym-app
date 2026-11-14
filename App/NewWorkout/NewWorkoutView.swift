@@ -67,7 +67,7 @@ struct NewWorkoutView: View {
             TextField("Workout Name", text: $title).font(.system(size: 28, weight: .bold))
                 .onChange(of: title) { duplicate = false }
             Text(duplicate ? "A workout with that name already exists" : "\(items.count) added")
-                .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(duplicate ? Color.red : .secondary)
+                .foregroundStyle(duplicate ? Color.red : .secondary).subtitle() // the red is nearer to the text, so it wins
         }
         .padding(.horizontal, 22).padding(.top, 60).padding(.bottom, 14)
     }

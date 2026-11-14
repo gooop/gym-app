@@ -47,8 +47,7 @@ struct WorkoutView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(session.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
-            Text("Step \(session.index + 1) of \(session.steps.count)")
-                .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
+            Text("Step \(session.index + 1) of \(session.steps.count)").subtitle()
         }
         .padding(.horizontal, 22).padding(.top, 60)
     }
@@ -125,8 +124,7 @@ struct StageCard: View {
             Ring(filled: filled, tint: tint, lineWidth: 14, animation: .linear(duration: Double(step.secs)))
             VStack(spacing: 2) {
                 Text(clock(remaining)).font(.system(size: 68, weight: .light)).monospacedDigit().tracking(-2)
-                Text(step.kind == .rest ? "rest remaining" : "remaining")
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                Text(step.kind == .rest ? "rest remaining" : "remaining").subtitle()
             }
         }
         .frame(width: 232, height: 232).padding(7)

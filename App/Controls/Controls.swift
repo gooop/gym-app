@@ -21,6 +21,11 @@ extension View {
         opacity(max(0.5, 1 - Double(position) * 0.07))
     }
 
+    /// Small gray line below a title.
+    func subtitle() -> some View {
+        font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
+    }
+
     /// Small capital heading above a list.
     func sectionLabel() -> some View {
         font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
