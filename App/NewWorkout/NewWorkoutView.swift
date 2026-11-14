@@ -77,6 +77,7 @@ struct NewWorkoutView: View {
                 }
                 .reorderable() // hold and drag
             }
+            .frame(maxWidth: .infinity) // an empty list is not narrow: the buttons over it keep the full width
             .disabled(form.pending != nil) // an edit now would be overwritten by the pending exercise
             .reorderContainer(for: Exercise.self, isEnabled: form.editing == nil) { difference in
                 withAnimation { form.items.move(ids: difference.sources, before: difference.destination.position) }
