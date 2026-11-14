@@ -11,6 +11,11 @@ extension View {
         frame(maxWidth: .infinity).frame(height: 388).card(38)
     }
 
+    /// A list row: the same height and card in each list.
+    func rowCard() -> some View {
+        frame(height: 72).card(26)
+    }
+
     /// Small capital heading above a list.
     func sectionLabel() -> some View {
         font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
@@ -54,6 +59,20 @@ struct HoldToExit: View {
         }
         .frame(width: 68, height: 68)
         .sensoryFeedback(trigger: holding) { _, down in .impact(weight: down ? .medium : .light) } // press, then early release
+    }
+}
+
+/// Title above a detail line, in a list row.
+struct RowText: View {
+    let title: String
+    let detail: String
+    var tint = Color.primary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(tint).lineLimit(1)
+            Text(detail).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+        }
     }
 }
 

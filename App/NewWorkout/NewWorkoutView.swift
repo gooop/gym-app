@@ -199,15 +199,11 @@ struct ExerciseRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "line.3.horizontal").font(.system(size: 18)).foregroundStyle(.secondary).frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(exercise.name).font(.system(size: 17, weight: .semibold)).lineLimit(1)
-                Text(detail).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
-            }
+            RowText(title: exercise.name, detail: detail)
             Spacer(minLength: 0)
             CircleButton(icon: "pencil", label: "Edit \(exercise.name)", size: 44, action: edit)
         }
-        .padding(.leading, 18).padding(.trailing, 14).frame(height: 72)
-        .card(26)
+        .padding(.leading, 18).padding(.trailing, 14).rowCard()
     }
 }
 

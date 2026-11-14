@@ -167,19 +167,14 @@ struct UpcomingRow: View {
     var body: some View {
         let rest = step.kind == .rest
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(step.name).font(.system(size: 17, weight: .semibold)).lineLimit(1)
-                    .foregroundStyle(rest ? Color.green : .primary)
-                Text(rest ? "Recover" : step.setLabel).font(.system(size: 13)).foregroundStyle(.secondary)
-            }
+            RowText(title: step.name, detail: rest ? "Recover" : step.setLabel, tint: rest ? .green : .primary)
             Spacer(minLength: 0)
             Text(step.secs > 0 ? clock(Double(step.secs)) : "×\(step.reps)")
                 .accessibilityLabel(step.secs > 0 ? words(step.secs) : "\(step.reps) reps")
                 .font(.system(size: 22, weight: .light)).monospacedDigit()
                 .foregroundStyle(rest ? Color.green : .primary.opacity(0.85))
         }
-        .padding(.horizontal, 22).frame(height: 72)
-        .card(26)
+        .padding(.horizontal, 22).rowCard()
         .accessibilityElement(children: .combine)
     }
 }
