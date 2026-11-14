@@ -112,6 +112,13 @@ struct FormTests {
         #expect(form.items.map(\.name) == ["A", "Hang", "C"] && form.items[1].restSecs == 15 && form.editing == nil)
     }
 
+    @Test func editOfOneSetWithARestKeepsTheRest() {
+        let single = Exercise(name: "A", reps: 5, restSecs: 20)
+        var form = Form(items: [single])
+        form.edit(single); form.commit(); form.finish(rest: form.rest)
+        #expect(form.items.map(\.restSecs) == [20] && form.items[0].sets == 1)
+    }
+
     @Test func resetStopsTheEdit() {
         var form = Form(items: [hang])
         form.edit(hang); form.reset()

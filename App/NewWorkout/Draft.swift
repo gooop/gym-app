@@ -17,7 +17,8 @@ struct Draft: Equatable {
     init() {}
     init(_ exercise: Exercise) {
         name = exercise.name; timed = exercise.timeSecs > 0; secs = timed ? exercise.timeSecs : 30
-        reps = exercise.reps > 0 ? String(exercise.reps) : ""; sets = exercise.sets > 1 ? String(exercise.sets) : ""
+        reps = exercise.reps > 0 ? String(exercise.reps) : ""
+        sets = exercise.sets > 1 || exercise.restSecs > 0 ? String(exercise.sets) : "" // one set with a rest: empty sets would drop the rest
     }
 
     /// Capped, because expand() makes a step per set.
