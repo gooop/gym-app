@@ -23,11 +23,7 @@ struct NewWorkoutView: View {
     @Environment(\.modelContext) private var context
     @State private var title = "New Workout"
     @State private var duplicate = false
-    @State private var draft = Draft()
-    @State private var items: [Exercise] = []
-    @State private var editing: Int?
-    @State private var pending: Exercise? // set while asking about rest
-    @State private var rest = 60
+    @State private var form = Form()
     @State private var tickHeight = 0.0 // drag height of the last reorder haptic
 
     /// With a routine, the screen opens on that workout.
@@ -35,7 +31,7 @@ struct NewWorkoutView: View {
     init(routine: Routine? = nil, exit: @escaping () -> Void) {
         self.exit = exit
         if let routine {
-            _title = State(initialValue: routine.name); _items = State(initialValue: routine.exercises)
+            _title = State(initialValue: routine.name); _form = State(initialValue: Form(items: routine.exercises))
         }
     }
 
@@ -44,15 +40,15 @@ struct NewWorkoutView: View {
             header
 
             ZStack {
-                if pending == nil {
-                    form
+                if form.pending == nil {
+                    formCard
                 } else {
                     restCard
                 }
             }
             .padding(.horizontal, 16)
 
-            Text(items.isEmpty ? "NOTHING ADDED YET" : "ADDED")
+            Text(form.items.isEmpty ? "NOTHING ADDED YET" : "ADDED")
                 .sectionLabel()
                 .padding(.leading, 24).padding(.top, 18)
 
@@ -66,7 +62,7 @@ struct NewWorkoutView: View {
         VStack(alignment: .leading, spacing: 2) {
             TextField("Workout Name", text: $title).font(.system(size: 28, weight: .bold))
                 .onChange(of: title) { duplicate = false }
-            Text(duplicate ? "A workout with that name already exists" : "\(items.count) added")
+            Text(duplicate ? "A workout with that name already exists" : "\(form.items.count) added")
                 .foregroundStyle(duplicate ? Color.red : .secondary).subtitle() // the red is nearer to the text, so it wins
         }
         .padding(.horizontal, 22).padding(.top, 60).padding(.bottom, 14)
@@ -75,20 +71,15 @@ struct NewWorkoutView: View {
     private var list: some View {
         ScrollView {
             VStack(spacing: rowSpacing) {
-                ForEach(items) { exercise in
-                    ExerciseRow(exercise: exercise) {
-                        editing = items.firstIndex { $0.id == exercise.id }; draft = Draft(exercise)
-                        if exercise.restSecs > 0 {
-                            rest = exercise.restSecs
-                        }
-                    }
-                    .fade(at: items.firstIndex { $0.id == exercise.id } ?? 0)
+                ForEach(form.items) { exercise in
+                    ExerciseRow(exercise: exercise) { form.edit(exercise) }
+                    .fade(at: form.items.firstIndex { $0.id == exercise.id } ?? 0)
                 }
                 .reorderable() // hold and drag
             }
-            .disabled(pending != nil) // an edit now would be overwritten by the pending exercise
-            .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { difference in
-                withAnimation { items.move(ids: difference.sources, before: difference.destination.position) }
+            .disabled(form.pending != nil) // an edit now would be overwritten by the pending exercise
+            .reorderContainer(for: Exercise.self, isEnabled: form.editing == nil) { difference in
+                withAnimation { form.items.move(ids: difference.sources, before: difference.destination.position) }
             }
             .onDropSessionUpdated { session in // outside the container: inside, it does not fire, and reorderDestination is nil here
                 if session.phase == .entering || abs(session.location.y - tickHeight) >= rowHeight + rowSpacing { // one row passed
@@ -106,41 +97,41 @@ struct NewWorkoutView: View {
             HoldToExit(tint: .orange, purpose: "discard workout", action: exit)
             Spacer()
             Button {
-                if save(title, items, in: context) {
+                if save(title, form.items, in: context) {
                     exit()
                 } else {
                     duplicate = true
                 }
             } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
                 .primaryCapsule()
-                .disabled(items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(items.isEmpty ? 0.4 : 1)
+                .disabled(form.items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(form.items.isEmpty ? 0.4 : 1)
         }
         .padding(.horizontal, 16).padding(.bottom, 26)
     }
 
-    private var form: some View {
+    private var formCard: some View {
         VStack(spacing: 14) {
-            TextField("Exercise", text: $draft.name)
+            TextField("Exercise", text: $form.draft.name)
                 .font(.system(size: 24, weight: .bold)).multilineTextAlignment(.center)
-            Toggle("Timed", isOn: $draft.timed.animation()).tint(.orange)
-            if draft.timed {
-                TimePicker(secs: $draft.secs)
+            Toggle("Timed", isOn: $form.draft.timed.animation()).tint(.orange)
+            if form.draft.timed {
+                TimePicker(secs: $form.draft.secs)
             } else {
-                TextField("Reps", text: $draft.reps).keyboardType(.numberPad)
+                TextField("Reps", text: $form.draft.reps).keyboardType(.numberPad)
                     .font(.system(size: 56, weight: .ultraLight)).multilineTextAlignment(.center)
             }
-            TextField("Sets (optional)", text: $draft.sets).keyboardType(.numberPad).multilineTextAlignment(.center)
+            TextField("Sets (optional)", text: $form.draft.sets).keyboardType(.numberPad).multilineTextAlignment(.center)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 22).padding(.top, 74).padding(.bottom, 20)
         .tallCard()
         .overlay(alignment: .topLeading) {
-            CircleButton(icon: "arrow.counterclockwise", label: "Reset") { draft = Draft(); editing = nil }
-                .disabled(draft == Draft() && editing == nil).padding(14)
+            CircleButton(icon: "arrow.counterclockwise", label: "Reset") { form.reset() }
+                .disabled(form.draft == Draft() && form.editing == nil).padding(14)
         }
         .overlay(alignment: .topTrailing) {
-            CircleButton(icon: "checkmark", label: "Add", tint: .orange, action: commit)
-                .disabled(draft.exercise == nil).padding(14)
+            CircleButton(icon: "checkmark", label: "Add", tint: .orange) { form.commit() }
+                .disabled(form.draft.exercise == nil).padding(14)
         }
     }
 
@@ -148,37 +139,13 @@ struct NewWorkoutView: View {
         VStack(spacing: 14) {
             Spacer(minLength: 0)
             Text("Rest between sets?").font(.system(size: 24, weight: .bold))
-            TimePicker(secs: $rest)
+            TimePicker(secs: $form.rest)
             Spacer(minLength: 0)
         }
         .padding(22)
         .tallCard()
-        .overlay(alignment: .bottomLeading) { CircleButton(icon: "xmark", label: "No rest") { finish(rest: 0) }.padding(14) }
-        .overlay(alignment: .bottomTrailing) { CircleButton(icon: "checkmark", label: "Add rest", tint: .green) { finish(rest: rest) }.padding(14) }
-    }
-
-    private func commit() {
-        guard let exercise = draft.exercise else { return }
-        if draft.setCount > 0 {
-            pending = exercise
-        } else {
-            store(exercise)
-        }
-    }
-
-    private func finish(rest seconds: Int) {
-        guard var exercise = pending else { return }
-        exercise.restSecs = seconds
-        store(exercise)
-    }
-
-    private func store(_ exercise: Exercise) {
-        if let editing {
-            items[editing] = exercise
-        } else {
-            items.append(exercise)
-        }
-        editing = nil; pending = nil; draft = Draft()
+        .overlay(alignment: .bottomLeading) { CircleButton(icon: "xmark", label: "No rest") { form.finish(rest: 0) }.padding(14) }
+        .overlay(alignment: .bottomTrailing) { CircleButton(icon: "checkmark", label: "Add rest", tint: .green) { form.finish(rest: form.rest) }.padding(14) }
     }
 }
 

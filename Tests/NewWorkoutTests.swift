@@ -82,6 +82,49 @@ struct DraftTests {
     }
 }
 
+struct FormTests {
+    @Test func addWithoutSetsDoesNotAskAboutRest() {
+        var form = Form(); form.draft.name = "Squat"; form.draft.reps = "5"
+        form.commit()
+        #expect(form.items.map(\.name) == ["Squat"] && form.pending == nil && form.draft == Draft())
+    }
+
+    @Test func addWithSetsAsksAboutRestFirst() {
+        var form = Form(); form.draft.name = "Squat"; form.draft.reps = "5"; form.draft.sets = "3"
+        form.commit()
+        #expect(form.items.isEmpty && form.pending?.sets == 3)
+        form.finish(rest: 45)
+        #expect(form.items.map(\.restSecs) == [45] && form.pending == nil && form.draft == Draft())
+    }
+
+    @Test func noRestStoresTheExerciseWithoutRest() {
+        var form = Form(); form.draft.name = "Squat"; form.draft.reps = "5"; form.draft.sets = "3"
+        form.commit(); form.finish(rest: 0)
+        #expect(form.items.map(\.restSecs) == [0])
+    }
+
+    @Test func editReplacesTheExerciseInItsPosition() {
+        var form = Form(items: [Exercise(name: "A", reps: 1), hang, Exercise(name: "C", reps: 1)])
+        form.edit(hang)
+        #expect(form.editing == 1 && form.draft.name == "Hangboard" && form.rest == 15)
+        form.draft.name = "Hang"
+        form.commit(); form.finish(rest: form.rest)
+        #expect(form.items.map(\.name) == ["A", "Hang", "C"] && form.items[1].restSecs == 15 && form.editing == nil)
+    }
+
+    @Test func resetStopsTheEdit() {
+        var form = Form(items: [hang])
+        form.edit(hang); form.reset()
+        #expect(form.editing == nil && form.draft == Draft() && form.items.count == 1)
+    }
+
+    @Test func commitOfAnInvalidDraftDoesNothing() {
+        var form = Form()
+        form.commit(); form.finish(rest: 30)
+        #expect(form.items.isEmpty && form.pending == nil)
+    }
+}
+
 @MainActor struct SaveTests {
     let container = try! ModelContainer(for: Routine.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
 

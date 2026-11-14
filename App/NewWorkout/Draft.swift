@@ -37,6 +37,50 @@ struct Draft: Equatable {
     }
 }
 
+/// The add, edit and rest-question flow of the New Workout screen.
+struct Form {
+    var draft = Draft()
+    var items: [Exercise] = []
+    var editing: Int?
+    var pending: Exercise? // set while asking about rest
+    var rest = 60
+
+    mutating func edit(_ exercise: Exercise) {
+        editing = items.firstIndex { $0.id == exercise.id }; draft = Draft(exercise)
+        if exercise.restSecs > 0 {
+            rest = exercise.restSecs
+        }
+    }
+
+    mutating func reset() {
+        draft = Draft(); editing = nil
+    }
+
+    mutating func commit() {
+        guard let exercise = draft.exercise else { return }
+        if draft.setCount > 0 {
+            pending = exercise
+        } else {
+            store(exercise)
+        }
+    }
+
+    mutating func finish(rest seconds: Int) {
+        guard var exercise = pending else { return }
+        exercise.restSecs = seconds
+        store(exercise)
+    }
+
+    private mutating func store(_ exercise: Exercise) {
+        if let editing {
+            items[editing] = exercise
+        } else {
+            items.append(exercise)
+        }
+        editing = nil; pending = nil; draft = Draft()
+    }
+}
+
 /// Returns false when a workout already has that name.
 func save(_ name: String, _ exercises: [Exercise], in context: ModelContext) -> Bool {
     let trimmed = name.trimmingCharacters(in: .whitespaces)
