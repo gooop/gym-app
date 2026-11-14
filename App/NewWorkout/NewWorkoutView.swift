@@ -74,7 +74,7 @@ struct NewWorkoutView: View {
 
     private var list: some View {
         ScrollView {
-            VStack(spacing: 10) {
+            VStack(spacing: rowSpacing) {
                 ForEach(items) { exercise in
                     ExerciseRow(exercise: exercise) {
                         editing = items.firstIndex { $0.id == exercise.id }; draft = Draft(exercise)
@@ -91,7 +91,7 @@ struct NewWorkoutView: View {
                 withAnimation { items.move(ids: difference.sources, before: difference.destination.position) }
             }
             .onDropSessionUpdated { session in // outside the container: inside, it does not fire, and reorderDestination is nil here
-                if session.phase == .entering || abs(session.location.y - tickHeight) >= 82 { // 82: row height 72 + spacing 10
+                if session.phase == .entering || abs(session.location.y - tickHeight) >= rowHeight + rowSpacing { // one row passed
                     tickHeight = session.location.y
                 }
             }

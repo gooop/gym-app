@@ -54,7 +54,7 @@ struct WorkoutView: View {
 
     private var upcoming: some View {
         ScrollView {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: rowSpacing) {
                 // The id is the absolute step number, so rows slide up.
                 ForEach(session.steps.indices.dropFirst(session.index + 1), id: \.self) { number in
                     UpcomingRow(step: session.steps[number]).fade(at: number - session.index - 1)

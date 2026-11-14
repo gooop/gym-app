@@ -13,7 +13,7 @@ extension View {
 
     /// A list row: the same height and card in each list.
     func rowCard() -> some View {
-        frame(height: 72).card(26)
+        frame(height: rowHeight).card(26)
     }
 
     /// Rows lower in a list are fainter, to a minimum of one half.
@@ -38,6 +38,8 @@ extension View {
 }
 
 let holdSeconds = 0.5 // hold-to-exit duration
+let rowHeight: CGFloat = 72 // each list row
+let rowSpacing: CGFloat = 10 // between list rows
 
 struct HoldToExit: View {
     let tint: Color
