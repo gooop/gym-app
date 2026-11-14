@@ -25,7 +25,15 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.GymAppTests
+  GymAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: GymApp }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.GymAppUITests
 schemes:
   GymApp:
     build: { targets: { GymApp: all } }
-    test: { targets: [GymAppTests] }
+    test: { targets: [GymAppTests, GymAppUITests] }

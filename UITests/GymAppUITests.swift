@@ -1,0 +1,112 @@
+import XCTest
+
+/// The view code that the unit tests cannot call: the navigation, the time picker, the swipes and hold-to-exit.
+@MainActor final class GymAppUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    /// The row of the saved workout in the list.
+    private var row: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New Workout'")).firstMatch
+    }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTest"] // an empty store in memory
+        app.launch()
+    }
+
+    func testTimePickersSetTheTimeAndTheRestOfASavedWorkout() {
+        app.buttons["New workout"].tap()
+        type("2", into: "Sets (optional)")
+        app.switches["Timed"].coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap() // the switch is at the right end of the row
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "1 min")
+        type("Plank\n", into: "Exercise")
+        app.buttons["Add"].tap()
+        XCTAssert(shows(app.staticTexts["Rest between sets?"]))
+        app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: "15 sec")
+        app.buttons["Add rest"].tap()
+        XCTAssert(shows(app.staticTexts["1 min 30 sec · 2 sets · rest 1 min 15 sec"]))
+        app.buttons["Save"].tap()
+        XCTAssert(shows(row))
+    }
+
+    func testHoldToExitNeedsAHoldAndDiscardsTheWorkout() {
+        app.buttons["New workout"].tap()
+        let exit = app.buttons["Hold for half a second to discard workout"]
+        XCTAssert(app.frame.contains(exit.frame)) // an empty list must not squeeze the buttons off the screen
+        exit.tap()
+        XCTAssert(app.buttons["Save"].exists) // a tap is not a hold
+        exit.press(forDuration: 1)
+        XCTAssert(shows(app.buttons["New workout"]))
+        XCTAssertFalse(row.exists)
+    }
+
+    func testSwipeGoesToTheNextStepAndThenToTheEnd() {
+        saveRepsWorkout()
+        row.tap()
+        XCTAssert(shows(app.staticTexts["Step 1 of 2"]))
+        card(set: 1).swipeLeft()
+        XCTAssert(shows(app.staticTexts["Step 2 of 2"]))
+        app.buttons["Hold for half a second to exit workout"].press(forDuration: 1)
+        XCTAssert(shows(row))
+
+        row.tap()
+        card(set: 1).swipeLeft()
+        card(set: 2).swipeRight() // each direction goes to the next step
+        XCTAssert(shows(app.staticTexts["Workout complete"]))
+        XCTAssert(app.buttons["Back to workouts"].wait(for: \.isHittable, toEqual: true, timeout: 5)) // hidden until the burst
+        // The button takes no touch while it comes up, and isHittable does not show that: tap until the list is back.
+        for _ in 0 ..< 3 where !row.exists {
+            app.buttons["Back to workouts"].tap()
+            _ = row.waitForExistence(timeout: 2)
+        }
+        XCTAssert(row.exists)
+    }
+
+    func testListSwipeShowsEditAndDelete() {
+        saveRepsWorkout()
+        reveal("Edit").tap()
+        XCTAssert(shows(app.staticTexts["5 reps · 2 sets"])) // the new-workout screen opens on that workout
+        app.buttons["Hold for half a second to discard workout"].press(forDuration: 1)
+        XCTAssert(shows(row))
+        reveal("Delete").tap()
+        XCTAssert(row.waitForNonExistence(timeout: 5))
+    }
+
+    /// Saves "New Workout": 5 squats, 2 sets, no rest.
+    private func saveRepsWorkout() {
+        app.buttons["New workout"].tap()
+        type("5", into: "Reps")
+        type("2", into: "Sets (optional)")
+        type("Squat\n", into: "Exercise") // last: only this keyboard has a return key to close it
+        app.buttons["Add"].tap()
+        app.buttons["No rest"].tap()
+        app.buttons["Save"].tap()
+        XCTAssert(shows(row))
+    }
+
+    private func type(_ text: String, into field: String) {
+        app.textFields[field].tap()
+        app.textFields[field].typeText(text)
+    }
+
+    private func shows(_ element: XCUIElement) -> Bool {
+        element.waitForExistence(timeout: 5)
+    }
+
+    /// The stage card of the squat workout.
+    private func card(set: Int) -> XCUIElement {
+        let element = app.descendants(matching: .any)["Squat, Set \(set) of 2"]
+        XCTAssert(shows(element))
+        return element
+    }
+
+    /// Drags the row a short distance to the left (a full swipe does the first action), and returns the action button.
+    private func reveal(_ action: String) -> XCUIElement {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)))
+        XCTAssert(shows(app.buttons[action]))
+        return app.buttons[action]
+    }
+}

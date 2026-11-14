@@ -7,6 +7,6 @@ struct GymApp: App {
         WindowGroup {
             RootView()
         }
-        .modelContainer(for: Routine.self)
+        .modelContainer(for: Routine.self, inMemory: ProcessInfo.processInfo.arguments.contains("-uiTest")) // UI tests do not touch the saved workouts
     }
 }
