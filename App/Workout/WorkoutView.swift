@@ -122,11 +122,7 @@ struct StageCard: View {
     private var timer: some View {
         ZStack {
             Circle().stroke(Color(.systemFill), lineWidth: 14)
-            Circle().trim(from: 0, to: filled ? 1 : 0)
-                .stroke(tint, style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: Double(step.secs)), value: filled)
-                .opacity(filled ? 1 : 0) // not animated: hides the round-cap dot while empty
+            Ring(filled: filled, tint: tint, lineWidth: 14, animation: .linear(duration: Double(step.secs)))
             VStack(spacing: 2) {
                 Text(clock(remaining)).font(.system(size: 68, weight: .light)).monospacedDigit().tracking(-2)
                 Text(step.kind == .rest ? "rest remaining" : "remaining")

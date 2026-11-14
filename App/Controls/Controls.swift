@@ -43,9 +43,7 @@ struct HoldToExit: View {
 
     var body: some View {
         ZStack {
-            Circle().trim(from: 0, to: holding ? 1 : 0).stroke(tint, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
-                .animation(holding ? .linear(duration: holdSeconds) : .easeOut(duration: 0.2), value: holding)
-                .opacity(holding ? 1 : 0) // not animated: hides the round-cap dot at rest
+            Ring(filled: holding, tint: tint, lineWidth: 5, animation: holding ? .linear(duration: holdSeconds) : .easeOut(duration: 0.2))
             Image(systemName: "xmark").font(.system(size: 20, weight: .bold)).frame(width: 60, height: 60)
                 .glassEffect(.regular, in: .circle)
                 .accessibilityLabel("Hold for half a second to \(purpose)") // holdSeconds, in words
@@ -64,6 +62,21 @@ struct HoldToExit: View {
         }
         .frame(width: 68, height: 68)
         .sensoryFeedback(trigger: holding) { _, down in .impact(weight: down ? .medium : .light) } // press, then early release
+    }
+}
+
+/// A circle line that draws itself clockwise from the top.
+struct Ring: View {
+    let filled: Bool
+    let tint: Color
+    let lineWidth: CGFloat
+    let animation: Animation
+
+    var body: some View {
+        Circle().trim(from: 0, to: filled ? 1 : 0).stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+            .animation(animation, value: filled)
+            .opacity(filled ? 1 : 0) // not animated: hides the round-cap dot while empty
     }
 }
 
