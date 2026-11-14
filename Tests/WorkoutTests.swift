@@ -35,6 +35,10 @@ struct StepTests {
         #expect(expand([]).isEmpty)
     }
 
+    @Test func exerciseWithNoSetsHasNoSteps() {
+        #expect(expand([Exercise(name: "A", reps: 5, sets: 0), Exercise(name: "B", reps: 5)]).map(\.name) == ["B"])
+    }
+
     @Test func setLabelNamesTheSetOnlyWhenThereAreSeveral() {
         let steps = expand([hang, Exercise(name: "A", reps: 5)])
         #expect(steps[2].setLabel == "Set 2 of 3")
@@ -134,6 +138,13 @@ struct DoneTests {
         let session = Session(Routine(name: "T", exercises: [Exercise(name: "A", timeSecs: 10)]))
         session.tick(now: .distantFuture)
         #expect(session.isDone)
+    }
+
+    @Test func sessionWithNoStepsIsDoneAtOnce() {
+        let session = Session(Routine(name: "T", exercises: []))
+        #expect(session.isDone && session.current == nil)
+        session.tick(now: .distantFuture); session.advance()
+        #expect(session.isDone && session.index == 0)
     }
 
     @Test func stoppedSessionIgnoresTicks() {

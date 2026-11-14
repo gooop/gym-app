@@ -17,7 +17,7 @@ struct Step: Equatable, Sendable {
 func expand(_ exercises: [Exercise]) -> [Step] {
     var out: [Step] = []
     for exercise in exercises {
-        for set in 1 ... exercise.sets {
+        for set in stride(from: 1, through: exercise.sets, by: 1) { // not 1 ... sets: that range traps on 0 sets
             out.append(Step(kind: .work, name: exercise.name, secs: exercise.timeSecs, reps: exercise.reps, set: set, sets: exercise.sets))
             if exercise.restSecs > 0 {
                 out.append(Step(kind: .rest, name: "Rest", secs: exercise.restSecs, reps: 0, set: set, sets: exercise.sets))

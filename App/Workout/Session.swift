@@ -24,6 +24,7 @@ final class Session {
     init(_ routine: Routine) {
         name = routine.name
         steps = expand(routine.exercises)
+        guard !steps.isEmpty else { isDone = true; return } // no first step to enter
         enter(0)
         ticker = Task { [weak self] in
             while !Task.isCancelled {
