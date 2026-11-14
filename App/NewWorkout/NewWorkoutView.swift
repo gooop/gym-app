@@ -41,13 +41,7 @@ struct NewWorkoutView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                TextField("Workout Name", text: $title).font(.system(size: 28, weight: .bold))
-                    .onChange(of: title) { duplicate = false }
-                Text(duplicate ? "A workout with that name already exists" : "\(items.count) added")
-                    .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(duplicate ? Color.red : .secondary)
-            }
-            .padding(.horizontal, 22).padding(.top, 60).padding(.bottom, 14)
+            header
 
             ZStack {
                 if pending == nil {
@@ -62,51 +56,67 @@ struct NewWorkoutView: View {
                 .sectionLabel()
                 .padding(.leading, 24).padding(.top, 18)
 
-            ScrollView {
-                VStack(spacing: 10) {
-                    ForEach(items) { exercise in
-                        ExerciseRow(exercise: exercise) {
-                            editing = items.firstIndex { $0.id == exercise.id }; draft = Draft(exercise)
-                            if exercise.restSecs > 0 {
-                                rest = exercise.restSecs
-                            }
-                        }
-                        // shortcut: same fade as WorkoutView, copied not shared; share it when a third list needs it.
-                        .opacity(max(0.5, 1 - Double(items.firstIndex { $0.id == exercise.id } ?? 0) * 0.07))
-                    }
-                    .reorderable() // hold and drag
-                }
-                .disabled(pending != nil) // an edit now would be overwritten by the pending exercise
-                .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { difference in
-                    withAnimation { items.move(ids: difference.sources, before: difference.destination.position) }
-                }
-                .onDropSessionUpdated { session in // outside the container: inside, it does not fire, and reorderDestination is nil here
-                    if session.phase == .entering || abs(session.location.y - tickHeight) >= 82 { // 82: row height 72 + spacing 10
-                        tickHeight = session.location.y
-                    }
-                }
-                .sensoryFeedback(.selection, trigger: tickHeight) // a tick on lift, then one for each row passed
-                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 110) // room to scroll the last card above the buttons
-            }
-            .scrollIndicators(.hidden)
-            .overlay(alignment: .bottom) { // over the list, so cards scroll under the buttons
-                HStack {
-                    HoldToExit(tint: .orange, purpose: "discard workout", action: exit)
-                    Spacer()
-                    Button {
-                        if save(title, items, in: context) {
-                            exit()
-                        } else {
-                            duplicate = true
-                        }
-                    } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
-                        .primaryCapsule()
-                        .disabled(items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(items.isEmpty ? 0.4 : 1)
-                }
-                .padding(.horizontal, 16).padding(.bottom, 26)
-            }
+            list
+                .overlay(alignment: .bottom) { buttons } // over the list, so cards scroll under the buttons
         }
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            TextField("Workout Name", text: $title).font(.system(size: 28, weight: .bold))
+                .onChange(of: title) { duplicate = false }
+            Text(duplicate ? "A workout with that name already exists" : "\(items.count) added")
+                .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(duplicate ? Color.red : .secondary)
+        }
+        .padding(.horizontal, 22).padding(.top, 60).padding(.bottom, 14)
+    }
+
+    private var list: some View {
+        ScrollView {
+            VStack(spacing: 10) {
+                ForEach(items) { exercise in
+                    ExerciseRow(exercise: exercise) {
+                        editing = items.firstIndex { $0.id == exercise.id }; draft = Draft(exercise)
+                        if exercise.restSecs > 0 {
+                            rest = exercise.restSecs
+                        }
+                    }
+                    // shortcut: same fade as WorkoutView, copied not shared; share it when a third list needs it.
+                    .opacity(max(0.5, 1 - Double(items.firstIndex { $0.id == exercise.id } ?? 0) * 0.07))
+                }
+                .reorderable() // hold and drag
+            }
+            .disabled(pending != nil) // an edit now would be overwritten by the pending exercise
+            .reorderContainer(for: Exercise.self, isEnabled: editing == nil) { difference in
+                withAnimation { items.move(ids: difference.sources, before: difference.destination.position) }
+            }
+            .onDropSessionUpdated { session in // outside the container: inside, it does not fire, and reorderDestination is nil here
+                if session.phase == .entering || abs(session.location.y - tickHeight) >= 82 { // 82: row height 72 + spacing 10
+                    tickHeight = session.location.y
+                }
+            }
+            .sensoryFeedback(.selection, trigger: tickHeight) // a tick on lift, then one for each row passed
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 110) // room to scroll the last card above the buttons
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private var buttons: some View {
+        HStack {
+            HoldToExit(tint: .orange, purpose: "discard workout", action: exit)
+            Spacer()
+            Button {
+                if save(title, items, in: context) {
+                    exit()
+                } else {
+                    duplicate = true
+                }
+            } label: { Text("Save").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 28).frame(height: 60) }
+                .primaryCapsule()
+                .disabled(items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(items.isEmpty ? 0.4 : 1)
+        }
+        .padding(.horizontal, 16).padding(.bottom, 26)
     }
 
     private var form: some View {
