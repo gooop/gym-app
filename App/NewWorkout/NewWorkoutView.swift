@@ -82,8 +82,7 @@ struct NewWorkoutView: View {
                             rest = exercise.restSecs
                         }
                     }
-                    // shortcut: same fade as WorkoutView, copied not shared; share it when a third list needs it.
-                    .opacity(max(0.5, 1 - Double(items.firstIndex { $0.id == exercise.id } ?? 0) * 0.07))
+                    .fade(at: items.firstIndex { $0.id == exercise.id } ?? 0)
                 }
                 .reorderable() // hold and drag
             }

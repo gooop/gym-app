@@ -58,7 +58,7 @@ struct WorkoutView: View {
             LazyVStack(spacing: 10) {
                 // The id is the absolute step number, so rows slide up.
                 ForEach(session.steps.indices.dropFirst(session.index + 1), id: \.self) { number in
-                    UpcomingRow(step: session.steps[number]).opacity(max(0.5, 1 - Double(number - session.index - 1) * 0.07))
+                    UpcomingRow(step: session.steps[number]).fade(at: number - session.index - 1)
                         .transition(.opacity)
                 }
             }

@@ -16,6 +16,11 @@ extension View {
         frame(height: 72).card(26)
     }
 
+    /// Rows lower in a list are fainter, to a minimum of one half.
+    func fade(at position: Int) -> some View {
+        opacity(max(0.5, 1 - Double(position) * 0.07))
+    }
+
     /// Small capital heading above a list.
     func sectionLabel() -> some View {
         font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(.secondary)
