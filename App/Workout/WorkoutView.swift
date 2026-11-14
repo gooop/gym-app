@@ -17,12 +17,7 @@ struct WorkoutView: View {
             } else if let step = session.current {
                 let tint = tone(for: step)
                 ZStack(alignment: .topLeading) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(session.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
-                        Text("Step \(session.index + 1) of \(session.steps.count)")
-                            .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, 22).padding(.top, 60)
+                    header
 
                     StageCard(step: step, next: session.steps[safe: session.index + 1], remaining: session.remaining, tint: tint) { [shown = session.index] in
                         if session.index == shown { // timer may have advanced during the fling
@@ -37,18 +32,7 @@ struct WorkoutView: View {
                         .sectionLabel()
                         .padding(.leading, 24).padding(.top, 534)
 
-                    ScrollView {
-                        LazyVStack(spacing: 10) {
-                            // The id is the absolute step number, so rows slide up.
-                            ForEach(session.steps.indices.dropFirst(session.index + 1), id: \.self) { number in
-                                UpcomingRow(step: session.steps[number]).opacity(max(0.5, 1 - Double(number - session.index - 1) * 0.07))
-                                    .transition(.opacity)
-                            }
-                        }
-                        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 140)
-                    }
-                    .scrollIndicators(.hidden)
-                    .padding(.top, 560)
+                    upcoming.padding(.top, 560)
 
                     HoldToExit(tint: tint, purpose: "exit workout") { session.stop(); exit() }
                         .padding(.leading, 20).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 30)
@@ -58,6 +42,29 @@ struct WorkoutView: View {
             }
         }
         .animation(.easeOut(duration: 0.3), value: session.isDone)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(session.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
+            Text("Step \(session.index + 1) of \(session.steps.count)")
+                .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 22).padding(.top, 60)
+    }
+
+    private var upcoming: some View {
+        ScrollView {
+            LazyVStack(spacing: 10) {
+                // The id is the absolute step number, so rows slide up.
+                ForEach(session.steps.indices.dropFirst(session.index + 1), id: \.self) { number in
+                    UpcomingRow(step: session.steps[number]).opacity(max(0.5, 1 - Double(number - session.index - 1) * 0.07))
+                        .transition(.opacity)
+                }
+            }
+            .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 140)
+        }
+        .scrollIndicators(.hidden)
     }
 }
 
@@ -93,25 +100,9 @@ struct StageCard: View {
             Text(step.name).font(.system(size: 28, weight: .bold)).multilineTextAlignment(.center)
             Spacer(minLength: 0)
             if step.secs > 0 {
-                ZStack {
-                    Circle().stroke(Color(.systemFill), lineWidth: 14)
-                    Circle().trim(from: 0, to: filled ? 1 : 0)
-                        .stroke(tint, style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .animation(.linear(duration: Double(step.secs)), value: filled)
-                        .opacity(filled ? 1 : 0) // not animated: hides the round-cap dot while empty
-                    VStack(spacing: 2) {
-                        Text(clock(remaining)).font(.system(size: 68, weight: .light)).monospacedDigit().tracking(-2)
-                        Text(step.kind == .rest ? "rest remaining" : "remaining")
-                            .font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(width: 232, height: 232).padding(7)
+                timer
             } else {
-                VStack(spacing: 0) {
-                    Text("\(step.reps)").font(.system(size: 156, weight: .ultraLight)).monospacedDigit().tracking(-6)
-                    Text("reps").font(.system(size: 22, weight: .medium)).foregroundStyle(.secondary)
-                }
+                reps
             }
             Spacer(minLength: 0)
         }
@@ -124,23 +115,49 @@ struct StageCard: View {
         .accessibilityAddTraits(step.secs > 0 ? .updatesFrequently : [])
         .accessibilityAction(named: "Next step", onSwipe)
         .offset(x: drag).rotationEffect(.degrees(drag / 40)).opacity(flung ? 0 : 1)
-        .gesture(
-            DragGesture()
-                .onChanged { drag = $0.translation.width }
-                .onEnded { value in
-                    let end = value.predictedEndTranslation.width
-                    guard abs(value.translation.width) > 100 || abs(end) > 250 else {
-                        withAnimation(.smooth) { drag = 0 }
-                        return
-                    }
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred() // not sensoryFeedback: the card is removed after the fling
-                    withAnimation(.easeIn(duration: 0.2)) { drag = end < 0 ? -500 : 500 } completion: {
-                        flung = true // must render hidden before removal starts, or the leaving card snapshots as visible
-                        Task { try? await Task.sleep(for: .milliseconds(50)); onSwipe() }
-                    }
-                }
-        )
+        .gesture(fling)
         .onAppear { filled = true }
+    }
+
+    private var timer: some View {
+        ZStack {
+            Circle().stroke(Color(.systemFill), lineWidth: 14)
+            Circle().trim(from: 0, to: filled ? 1 : 0)
+                .stroke(tint, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: Double(step.secs)), value: filled)
+                .opacity(filled ? 1 : 0) // not animated: hides the round-cap dot while empty
+            VStack(spacing: 2) {
+                Text(clock(remaining)).font(.system(size: 68, weight: .light)).monospacedDigit().tracking(-2)
+                Text(step.kind == .rest ? "rest remaining" : "remaining")
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 232, height: 232).padding(7)
+    }
+
+    private var reps: some View {
+        VStack(spacing: 0) {
+            Text("\(step.reps)").font(.system(size: 156, weight: .ultraLight)).monospacedDigit().tracking(-6)
+            Text("reps").font(.system(size: 22, weight: .medium)).foregroundStyle(.secondary)
+        }
+    }
+
+    private var fling: some Gesture {
+        DragGesture()
+            .onChanged { drag = $0.translation.width }
+            .onEnded { value in
+                let end = value.predictedEndTranslation.width
+                guard abs(value.translation.width) > 100 || abs(end) > 250 else {
+                    withAnimation(.smooth) { drag = 0 }
+                    return
+                }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred() // not sensoryFeedback: the card is removed after the fling
+                withAnimation(.easeIn(duration: 0.2)) { drag = end < 0 ? -500 : 500 } completion: {
+                    flung = true // must render hidden before removal starts, or the leaving card snapshots as visible
+                    Task { try? await Task.sleep(for: .milliseconds(50)); onSwipe() }
+                }
+            }
     }
 }
 
