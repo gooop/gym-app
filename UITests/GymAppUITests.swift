@@ -101,6 +101,22 @@ import XCTest
         XCTAssert(shows(app.buttons["New workout"])) // the delete closes select mode
     }
 
+    func testLongPressSelectsWhileTheFingerIsStillDown() {
+        saveRepsWorkout()
+        var selectedInTheHold = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { selectedInTheHold = self.row.isSelected } // press() keeps the main queue in operation
+        row.press(forDuration: 3)
+        XCTAssert(selectedInTheHold) // the timeout selects, not the release
+        XCTAssert(row.isSelected)
+    }
+
+    func testFastSwipeOnAWorkoutDoesNotSelectIt() {
+        saveRepsWorkout()
+        row.swipeDown(velocity: .fast) // the finger moves before the select hold time
+        XCTAssert(app.buttons["New workout"].exists) // a scroll that starts on a workout is not a hold
+        XCTAssertFalse(app.buttons["Done"].exists)
+    }
+
     /// Saves "New Workout": 5 squats, 2 sets, no rest.
     private func saveRepsWorkout() {
         app.buttons["New workout"].tap()

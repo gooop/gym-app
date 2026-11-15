@@ -10,6 +10,7 @@ struct ListView: View {
     @State private var selected: Set<PersistentIdentifier>? // nil: not in select mode
     @State private var toDelete: [Routine] = [] // the alert asks before these are deleted
     @State private var asking = false
+    @State private var pressed: PersistentIdentifier? // the row under a finger
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,7 +18,11 @@ struct ListView: View {
                 Text("Workouts").font(.system(size: 34, weight: .bold)).tracking(-0.8)
                 Spacer(minLength: 0)
                 Button {
-                    if selected == nil { new() } else { selected = nil }
+                    if selected == nil {
+                        new()
+                    } else {
+                        selected = nil
+                    }
                 } label: {
                     Image(systemName: selected == nil ? "plus" : "checkmark").contentTransition(.symbolEffect(.replace))
                         .font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
@@ -31,12 +36,13 @@ struct ListView: View {
             ScrollView {
                 LazyVStack(spacing: 12) {
                     ForEach(routines) { routine in
-                        Button {
-                            if selected == nil { start(routine) } else { selected?.formSymmetricDifference([routine.id]) }
-                        } label: { RoutineRow(routine: routine, selected: selected?.contains(routine.id)) }
+                        Button { tap(routine) } label: { RoutineRow(routine: routine, selected: selected?.contains(routine.id), pressed: pressed == routine.id) } // the button action is for VoiceOver: a touch goes to the tap gesture
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(selected?.contains(routine.id) == true ? .isSelected : [])
-                            .highPriorityGesture(LongPressGesture().onEnded { _ in selected = [routine.id] }, isEnabled: selected == nil) // high priority: the release does not also tap the row
+                            .highPriorityGesture( // high priority: the button does not take the touch
+                                LongPressGesture(minimumDuration: selectHoldSeconds).exclusively(before: TapGesture().onEnded { tap(routine) }) // only one of the two: the release of a long press is not a tap
+                            )
+                            .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { pressed = $0 ? routine.id : nil }) // the pressed look, and the start of the hold timer
                             .swipeActions { // the system does the full swipe: the haptic, then the first action
                                 Button("Delete", systemImage: "trash") { ask([routine]) }.labelStyle(.iconOnly)
                                     .tint(.red) // no destructive role: the row must stay until the answer
@@ -63,11 +69,25 @@ struct ListView: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: selected)
+        .animation(.smooth(duration: 0.3), value: pressed)
+        .task(id: pressed) { // a timer, because a phone ends the long press gesture only at the release
+            guard let pressed, (try? await Task.sleep(for: .seconds(selectHoldSeconds))) != nil else { return } // the sleep throws when the finger goes up first
+            selected = (selected ?? []).symmetricDifference([pressed])
+        }
+        .sensoryFeedback(trigger: selected == nil) { _, closed in closed ? nil : .impact(weight: .medium) } // only when the long press opens select mode
         .alert(toDelete.count == 1 ? "Delete workout?" : "Delete \(toDelete.count) workouts?", isPresented: $asking) {
             Button("Delete", role: .destructive) { delete(toDelete, in: context); selected = nil }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("You cannot undo this.")
+        }
+    }
+
+    private func tap(_ routine: Routine) {
+        if selected == nil {
+            start(routine)
+        } else {
+            selected?.formSymmetricDifference([routine.id])
         }
     }
 
@@ -77,9 +97,12 @@ struct ListView: View {
     }
 }
 
+private let selectHoldSeconds = 0.15
+
 struct RoutineRow: View {
     let routine: Routine
     var selected: Bool? // nil: not in select mode
+    var pressed = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -104,6 +127,8 @@ struct RoutineRow: View {
         }
         .padding(.leading, 22).padding(.trailing, 14)
         .frame(maxWidth: .infinity).frame(height: 96)
+        .background(Color.primary.opacity(pressed ? 0.12 : 0), in: .rect(cornerRadius: 30)) // lighter in dark mode, darker in light mode
         .card(30)
+        .scaleEffect(pressed ? 1.03 : 1)
     }
 }
