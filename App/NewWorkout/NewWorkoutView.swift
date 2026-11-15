@@ -25,7 +25,6 @@ struct NewWorkoutView: View {
     @State private var title = "New Workout"
     @State private var duplicate = false
     @State private var form = Form()
-    @State private var tickHeight = 0.0 // drag height of the last reorder haptic
     @State private var selection: TextSelection?
     @FocusState private var naming: Bool
     @State private var selectName = true
@@ -43,20 +42,14 @@ struct NewWorkoutView: View {
         VStack(alignment: .leading, spacing: 0) {
             header
 
-            ZStack {
-                if form.pending == nil {
-                    formCard
-                } else {
-                    restCard
-                }
-            }
-            .padding(.horizontal, 16)
+            DraftCard(form: $form)
+                .padding(.horizontal, 16)
 
             Text(form.items.isEmpty ? "NOTHING ADDED YET" : "ADDED")
                 .sectionLabel()
                 .padding(.leading, 24).padding(.top, 18)
 
-            list
+            ExerciseList(form: $form)
                 .overlay(alignment: .bottom) { buttons } // over the list, so cards scroll under the buttons
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -79,31 +72,6 @@ struct NewWorkoutView: View {
         .padding(.horizontal, 22).padding(.top, 60).padding(.bottom, 14)
     }
 
-    private var list: some View {
-        ScrollView {
-            VStack(spacing: rowSpacing) {
-                ForEach(form.items) { exercise in
-                    ExerciseRow(exercise: exercise) { form.edit(exercise) }
-                    .fade(at: form.items.firstIndex { $0.id == exercise.id } ?? 0)
-                }
-                .reorderable() // hold and drag
-            }
-            .frame(maxWidth: .infinity) // an empty list is not narrow: the buttons over it keep the full width
-            .disabled(form.pending != nil) // an edit now would be overwritten by the pending exercise
-            .reorderContainer(for: Exercise.self, isEnabled: form.editing == nil) { difference in
-                withAnimation { form.items.move(ids: difference.sources, before: difference.destination.position) }
-            }
-            .onDropSessionUpdated { session in // outside the container: inside, it does not fire, and reorderDestination is nil here
-                if session.phase == .entering || abs(session.location.y - tickHeight) >= rowHeight + rowSpacing { // one row passed
-                    tickHeight = session.location.y
-                }
-            }
-            .sensoryFeedback(.selection, trigger: tickHeight) // a tick on lift, then one for each row passed
-            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 110) // room to scroll the last card above the buttons
-        }
-        .scrollIndicators(.hidden)
-    }
-
     private var buttons: some View {
         HStack {
             HoldToExit(tint: .orange, purpose: "discard workout", action: exit)
@@ -119,6 +87,21 @@ struct NewWorkoutView: View {
                 .disabled(form.items.isEmpty || title.trimmingCharacters(in: .whitespaces).isEmpty).opacity(form.items.isEmpty ? 0.4 : 1)
         }
         .padding(.horizontal, 16).padding(.bottom, 26)
+    }
+}
+
+/// The card that adds or changes an exercise, then asks about the rest.
+struct DraftCard: View {
+    @Binding var form: Form
+
+    var body: some View {
+        ZStack {
+            if form.pending == nil {
+                formCard
+            } else {
+                restCard
+            }
+        }
     }
 
     private var formCard: some View {
@@ -158,6 +141,37 @@ struct NewWorkoutView: View {
         .tallCard()
         .overlay(alignment: .bottomLeading) { CircleButton(icon: "xmark", label: "No rest") { form.finish(rest: 0) }.padding(14) }
         .overlay(alignment: .bottomTrailing) { CircleButton(icon: "checkmark", label: "Add rest", tint: .green) { form.finish(rest: form.rest) }.padding(14) }
+    }
+}
+
+/// The added exercises: hold and drag to reorder, the pencil to edit.
+struct ExerciseList: View {
+    @Binding var form: Form
+    @State private var tickHeight = 0.0 // drag height of the last reorder haptic
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: rowSpacing) {
+                ForEach(form.items) { exercise in
+                    ExerciseRow(exercise: exercise) { form.edit(exercise) }
+                    .fade(at: form.items.firstIndex { $0.id == exercise.id } ?? 0)
+                }
+                .reorderable() // hold and drag
+            }
+            .frame(maxWidth: .infinity) // an empty list is not narrow: the buttons over it keep the full width
+            .disabled(form.pending != nil) // an edit now would be overwritten by the pending exercise
+            .reorderContainer(for: Exercise.self, isEnabled: form.editing == nil) { difference in
+                withAnimation { form.items.move(ids: difference.sources, before: difference.destination.position) }
+            }
+            .onDropSessionUpdated { session in // outside the container: inside, it does not fire, and reorderDestination is nil here
+                if session.phase == .entering || abs(session.location.y - tickHeight) >= rowHeight + rowSpacing { // one row passed
+                    tickHeight = session.location.y
+                }
+            }
+            .sensoryFeedback(.selection, trigger: tickHeight) // a tick on lift, then one for each row passed
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 110) // room to scroll the last card above the buttons
+        }
+        .scrollIndicators(.hidden)
     }
 }
 
