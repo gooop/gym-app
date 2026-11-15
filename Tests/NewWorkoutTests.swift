@@ -142,6 +142,18 @@ struct FormTests {
         #expect(save("a", [], in: context))
     }
 
+    @Test func saveToAWorkoutOverwritesItAndRejectsTheNameOfAnother() throws {
+        let context = ModelContext(container)
+        #expect(save("A", [hang], in: context) && save("B", [hang], in: context))
+        let routine = try #require(try context.fetch(FetchDescriptor<Routine>()).first { $0.name == "A" })
+        #expect(save("A", [], to: routine, in: context)) // its own name is not a duplicate
+        #expect(routine.exercises.isEmpty)
+        #expect(!save("B", [hang], to: routine, in: context))
+        #expect(routine.name == "A" && routine.exercises.isEmpty) // a refused save changes nothing
+        #expect(save(" C ", [hang], to: routine, in: context))
+        #expect(try context.fetch(FetchDescriptor<Routine>()).map(\.name).sorted() == ["B", "C"])
+    }
+
     @Test func savedWorkoutReadsBackFromDisk() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString) // a directory, because SQLite adds -wal and -shm files
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

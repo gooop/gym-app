@@ -19,6 +19,7 @@ struct TimePicker: View {
 }
 
 struct NewWorkoutView: View {
+    let routine: Routine? // the workout that Save overwrites; nil makes a new one
     let exit: () -> Void
     @Environment(\.modelContext) private var context
     @State private var title = "New Workout"
@@ -30,9 +31,8 @@ struct NewWorkoutView: View {
     @State private var selectName = true // a new workout starts on its name, all selected: the first key replaces it
 
     /// With a routine, the screen opens on that workout.
-    /// shortcut: Save does not change the routine (the same name is refused, a new name makes a copy), upgrade in the edit story.
     init(routine: Routine? = nil, exit: @escaping () -> Void) {
-        self.exit = exit
+        self.routine = routine; self.exit = exit
         if let routine {
             _title = State(initialValue: routine.name); _form = State(initialValue: Form(items: routine.exercises))
             _selectName = State(initialValue: false)
@@ -109,7 +109,7 @@ struct NewWorkoutView: View {
             HoldToExit(tint: .orange, purpose: "discard workout", action: exit)
             Spacer()
             Button {
-                if save(title, form.items, in: context) {
+                if save(title, form.items, to: routine, in: context) {
                     exit()
                 } else {
                     duplicate = true

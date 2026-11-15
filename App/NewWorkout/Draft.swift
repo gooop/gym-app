@@ -82,12 +82,17 @@ struct Form {
     }
 }
 
-/// Returns false when a workout already has that name.
-func save(_ name: String, _ exercises: [Exercise], in context: ModelContext) -> Bool {
+/// Overwrites `routine`, or makes a new workout. Returns false when a different workout already has that name.
+func save(_ name: String, _ exercises: [Exercise], to routine: Routine? = nil, in context: ModelContext) -> Bool {
     let trimmed = name.trimmingCharacters(in: .whitespaces)
     let same = FetchDescriptor<Routine>(predicate: #Predicate { $0.name == trimmed })
-    guard !trimmed.isEmpty, (try? context.fetchCount(same)) ?? 0 == 0 else { return false } // a failed check is not a duplicate
-    context.insert(Routine(name: trimmed, exercises: exercises))
+    let others = ((try? context.fetch(same)) ?? []).filter { $0 !== routine } // a failed check is not a duplicate
+    guard !trimmed.isEmpty, others.isEmpty else { return false }
+    if let routine {
+        routine.name = trimmed; routine.exercises = exercises
+    } else {
+        context.insert(Routine(name: trimmed, exercises: exercises))
+    }
     try? context.save() // shortcut: a failed save is silent, show an error when the app has an error UI
     return true
 }

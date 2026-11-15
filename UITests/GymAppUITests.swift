@@ -76,8 +76,9 @@ import XCTest
         reveal("Edit").tap()
         XCTAssert(shows(app.staticTexts["5 reps · 2 sets"])) // the new-workout screen opens on that workout
         XCTAssertFalse(app.keyboards.firstMatch.exists) // an edit does not start on the name
-        app.buttons["Hold for half a second to discard workout"].press(forDuration: 1)
-        XCTAssert(shows(row))
+        app.buttons["Save"].tap()
+        XCTAssert(shows(row)) // its own name is not a duplicate
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New Workout'")).count, 1) // overwritten, not copied
         reveal("Delete").tap()
         answer("Cancel")
         XCTAssert(row.exists) // Cancel keeps the workout
