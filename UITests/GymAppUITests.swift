@@ -93,10 +93,18 @@ import XCTest
 
         row.press(forDuration: 1)
         app.buttons["Delete selected"].tap()
-        answer("Cancel")
-        XCTAssert(row.isSelected) // Cancel keeps the workout and select mode
+        XCTAssert(shows(app.staticTexts["This action cannot be undone"])) // the button expands
+        XCTAssertFalse(app.alerts.firstMatch.exists) // no alert in select mode
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() // a tap outside closes it
+        XCTAssert(shows(app.buttons["Delete selected"]))
+        XCTAssert(row.isSelected) // the workout and select mode stay
         app.buttons["Delete selected"].tap()
-        answer("Delete")
+        XCTAssert(shows(app.buttons["Delete"]))
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() // a tap on a workout only closes it
+        XCTAssert(shows(app.buttons["Delete selected"]))
+        XCTAssert(row.isSelected)
+        app.buttons["Delete selected"].tap()
+        app.buttons["Delete"].tap()
         XCTAssert(row.waitForNonExistence(timeout: 5))
         XCTAssert(shows(app.buttons["New workout"])) // the delete closes select mode
     }
@@ -137,6 +145,7 @@ import XCTest
     /// Taps a button of the delete alert.
     private func answer(_ button: String) {
         XCTAssert(shows(app.alerts["Delete workout?"]))
+        XCTAssert(app.alerts.staticTexts["This action cannot be undone"].exists)
         app.alerts.buttons[button].tap()
         XCTAssert(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
     }

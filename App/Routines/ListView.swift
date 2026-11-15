@@ -10,7 +10,9 @@ struct ListView: View {
     @State private var selected: Set<PersistentIdentifier>? // nil: not in select mode
     @State private var toDelete: [Routine] = [] // the alert asks before these are deleted
     @State private var asking = false
+    @State private var confirming = false // the delete button of select mode is expanded: the text and the Delete button
     @State private var pressed: PersistentIdentifier? // the row under a finger
+    @Namespace private var glass
 
     var body: some View {
         VStack(spacing: 0) {
@@ -56,30 +58,55 @@ struct ListView: View {
             .scrollIndicators(.hidden)
             .swipeActionsContainer() // one open row at a time; a scroll or a tap outside closes it
         }
+        .overlay {
+            if confirming { // a tap outside the expanded delete button closes it, and does no other thing
+                Color.clear.contentShape(.rect).ignoresSafeArea().onTapGesture { confirming = false }
+                    .accessibilityLabel("Cancel").accessibilityAddTraits(.isButton)
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
             if let chosen = selected {
-                Button { ask(routines.filter { chosen.contains($0.id) }) } label: {
-                    Image(systemName: "trash").font(.system(size: 20, weight: .semibold)).frame(width: 56, height: 56)
+                GlassEffectContainer { // the two states have one glass ID: the system changes the trash button into the card, like the Photos app
+                    ZStack(alignment: .bottomTrailing) {
+                        if confirming { // the card of the Photos app: the text, then a wide button with red text
+                            VStack(alignment: .leading, spacing: 18) {
+                                Text(cannotBeUndone).font(.system(size: 17)).padding(.horizontal, 8)
+                                Button { delete(routines.filter { chosen.contains($0.id) }, in: context); selected = nil } label: {
+                                    Text("Delete").font(.system(size: 17, weight: .semibold)).foregroundStyle(.red)
+                                        .frame(maxWidth: .infinity).frame(height: 50).background(Color.primary.opacity(0.12), in: .capsule)
+                                }
+                            }
+                            .padding(18).frame(width: 270)
+                            .glassEffect(.regular, in: .rect(cornerRadius: 36)).glassEffectID("delete", in: glass)
+                        } else {
+                            Button { confirming = true } label: {
+                                Image(systemName: "trash").font(.system(size: 20, weight: .semibold)).frame(width: 56, height: 56)
+                            }
+                            .glassEffect(.clear.interactive(), in: .rect(cornerRadius: 28)).glassEffectID("delete", in: glass) // a circle, as a rectangle: the corners stay round in the change to the card. No color, like the add button
+                            .accessibilityLabel("Delete selected")
+                            .disabled(chosen.isEmpty)
+                        }
+                    }
                 }
-                .buttonStyle(.plain).glassEffect(.clear.interactive(), in: .circle) // no color, like the add button
-                .accessibilityLabel("Delete selected")
-                .disabled(chosen.isEmpty)
+                .buttonStyle(.plain)
                 .padding(.trailing, 20).padding(.bottom, 40)
                 .transition(.scale.combined(with: .opacity))
             }
         }
         .animation(.smooth(duration: 0.3), value: selected)
         .animation(.smooth(duration: 0.3), value: pressed)
+        .animation(.smooth(duration: 0.3), value: confirming)
+        .onChange(of: selected) { confirming = false } // the end of select mode closes the expanded button
         .task(id: pressed) { // a timer, because a phone ends the long press gesture only at the release
             guard let pressed, (try? await Task.sleep(for: .seconds(selectHoldSeconds))) != nil else { return } // the sleep throws when the finger goes up first
             selected = (selected ?? []).symmetricDifference([pressed])
         }
         .sensoryFeedback(trigger: selected == nil) { _, closed in closed ? nil : .impact(weight: .medium) } // only when the long press opens select mode
-        .alert(toDelete.count == 1 ? "Delete workout?" : "Delete \(toDelete.count) workouts?", isPresented: $asking) {
+        .alert("Delete workout?", isPresented: $asking) { // only the swipe asks here, for one workout
             Button("Delete", role: .destructive) { delete(toDelete, in: context); selected = nil }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("You cannot undo this.")
+            Text(cannotBeUndone)
         }
     }
 
@@ -98,6 +125,7 @@ struct ListView: View {
 }
 
 private let selectHoldSeconds = 0.15
+private let cannotBeUndone = "This action cannot be undone"
 
 struct RoutineRow: View {
     let routine: Routine
