@@ -28,7 +28,7 @@ struct NewWorkoutView: View {
     @State private var tickHeight = 0.0 // drag height of the last reorder haptic
     @State private var selection: TextSelection?
     @FocusState private var naming: Bool
-    @State private var selectName = true // a new workout starts on its name, all selected: the first key replaces it
+    @State private var selectName = true
 
     /// With a routine, the screen opens on that workout.
     init(routine: Routine? = nil, exit: @escaping () -> Void) {
