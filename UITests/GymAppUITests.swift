@@ -74,6 +74,25 @@ import XCTest
         XCTAssert(row.waitForNonExistence(timeout: 5))
     }
 
+    func testLongPressSelectsWorkoutsAndDeleteRemovesThem() {
+        saveRepsWorkout()
+        row.press(forDuration: 1)
+        XCTAssert(shows(app.buttons["Done"])) // the add button is now the check mark
+        XCTAssertFalse(app.buttons["New workout"].exists)
+        XCTAssert(row.isSelected) // the release did not tap the row
+        row.tap()
+        XCTAssertFalse(row.isSelected) // a tap does not start the workout in select mode
+        XCTAssertFalse(app.buttons["Delete selected"].isEnabled)
+        app.buttons["Done"].tap()
+        XCTAssert(shows(app.buttons["New workout"]))
+        XCTAssertFalse(app.buttons["Delete selected"].exists)
+
+        row.press(forDuration: 1)
+        app.buttons["Delete selected"].tap()
+        XCTAssert(row.waitForNonExistence(timeout: 5))
+        XCTAssert(shows(app.buttons["New workout"])) // the delete closes select mode
+    }
+
     /// Saves "New Workout": 5 squats, 2 sets, no rest.
     private func saveRepsWorkout() {
         app.buttons["New workout"].tap()
