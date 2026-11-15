@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// One run of a routine: its steps and the timer.
 @MainActor @Observable
@@ -26,6 +27,7 @@ final class Session {
         steps = expand(routine.exercises)
         guard !steps.isEmpty else { isDone = true; return } // no first step to enter
         enter(0)
+        UIApplication.shared.isIdleTimerDisabled = true
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
@@ -47,6 +49,7 @@ final class Session {
     func stop() {
         endAt = nil
         ticker?.cancel(); ticker = nil
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     func tick(now: Date) {

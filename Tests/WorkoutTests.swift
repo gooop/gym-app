@@ -100,6 +100,13 @@ struct DoneTests {
         session.stop()
     }
 
+    @Test func screenStaysOnOnlyWhileStepsRun() {
+        let session = Session(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
+        #expect(UIApplication.shared.isIdleTimerDisabled)
+        session.advance() // the last step: the workout is done
+        #expect(!UIApplication.shared.isIdleTimerDisabled)
+    }
+
     @Test func lastStepFinishes() {
         let session = Session(Routine(name: "T", exercises: [Exercise(name: "A", reps: 5)]))
         session.advance()
