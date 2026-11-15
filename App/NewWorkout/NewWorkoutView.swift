@@ -25,6 +25,9 @@ struct NewWorkoutView: View {
     @State private var duplicate = false
     @State private var form = Form()
     @State private var tickHeight = 0.0 // drag height of the last reorder haptic
+    @State private var selection: TextSelection?
+    @FocusState private var naming: Bool
+    @State private var selectName = true // a new workout starts on its name, all selected: the first key replaces it
 
     /// With a routine, the screen opens on that workout.
     /// shortcut: Save does not change the routine (the same name is refused, a new name makes a copy), upgrade in the edit story.
@@ -32,6 +35,7 @@ struct NewWorkoutView: View {
         self.exit = exit
         if let routine {
             _title = State(initialValue: routine.name); _form = State(initialValue: Form(items: routine.exercises))
+            _selectName = State(initialValue: false)
         }
     }
 
@@ -60,8 +64,15 @@ struct NewWorkoutView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            TextField("Workout Name", text: $title).font(.system(size: 28, weight: .bold))
+            TextField("Workout Name", text: $title, selection: $selection).font(.system(size: 28, weight: .bold))
+                .focused($naming)
                 .onChange(of: title) { duplicate = false }
+                .onAppear { naming = selectName }
+                .onChange(of: naming) { // not in onAppear: a selection set before the focus is lost
+                    if naming, selectName {
+                        selection = TextSelection(range: title.startIndex ..< title.endIndex); selectName = false // one time: a later tap puts the cursor
+                    }
+                }
             Text(duplicate ? "A workout with that name already exists" : "\(form.items.count) added")
                 .foregroundStyle(duplicate ? Color.red : .secondary).subtitle() // the red is nearer to the text, so it wins
         }

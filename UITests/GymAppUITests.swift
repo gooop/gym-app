@@ -31,6 +31,13 @@ import XCTest
         XCTAssert(shows(row))
     }
 
+    func testNewWorkoutStartsWithTheNameSelected() {
+        app.buttons["New workout"].tap()
+        XCTAssert(shows(app.keyboards.firstMatch))
+        app.typeText("Legs") // no tap: the name has the focus, and the text replaces the selected name
+        XCTAssertEqual(app.textFields["Workout Name"].value as? String, "Legs")
+    }
+
     func testHoldToExitNeedsAHoldAndDiscardsTheWorkout() {
         app.buttons["New workout"].tap()
         let exit = app.buttons["Hold for half a second to discard workout"]
@@ -68,6 +75,7 @@ import XCTest
         saveRepsWorkout()
         reveal("Edit").tap()
         XCTAssert(shows(app.staticTexts["5 reps · 2 sets"])) // the new-workout screen opens on that workout
+        XCTAssertFalse(app.keyboards.firstMatch.exists) // an edit does not start on the name
         app.buttons["Hold for half a second to discard workout"].press(forDuration: 1)
         XCTAssert(shows(row))
         reveal("Delete").tap()
