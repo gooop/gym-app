@@ -40,6 +40,8 @@ import XCTest
 
     func testHoldToExitNeedsAHoldAndDiscardsTheWorkout() {
         app.buttons["New workout"].tap()
+        XCTAssert(shows(app.keyboards.firstMatch))
+        app.typeText("\n") // the name has the focus: the keyboard is over the buttons until return closes it
         let exit = app.buttons["Hold for half a second to discard workout"]
         XCTAssert(app.frame.contains(exit.frame)) // an empty list must not squeeze the buttons off the screen
         exit.tap()
