@@ -34,7 +34,7 @@ struct RoutineTests {
         let (keep, remove) = (Routine(name: "Keep", exercises: [hang]), Routine(name: "Remove", exercises: [hang]))
         context.insert(keep); context.insert(remove)
         try context.save()
-        delete(remove, in: context)
+        delete([remove], in: context)
         #expect(try open().fetch(FetchDescriptor<Routine>()).map(\.name) == ["Keep"])
     }
 

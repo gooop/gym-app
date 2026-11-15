@@ -8,6 +8,8 @@ struct ListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Routine.created) private var routines: [Routine]
     @State private var selected: Set<PersistentIdentifier>? // nil: not in select mode
+    @State private var toDelete: [Routine] = [] // the alert asks before these are deleted
+    @State private var asking = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,7 +38,8 @@ struct ListView: View {
                             .accessibilityAddTraits(selected?.contains(routine.id) == true ? .isSelected : [])
                             .highPriorityGesture(LongPressGesture().onEnded { _ in selected = [routine.id] }, isEnabled: selected == nil) // high priority: the release does not also tap the row
                             .swipeActions { // the system does the full swipe: the haptic, then the first action
-                                Button("Delete", systemImage: "trash", role: .destructive) { delete(routine, in: context) }.labelStyle(.iconOnly)
+                                Button("Delete", systemImage: "trash") { ask([routine]) }.labelStyle(.iconOnly)
+                                    .tint(.red) // no destructive role: the row must stay until the answer
                                 Button("Edit", systemImage: "pencil") { edit(routine) }.labelStyle(.iconOnly)
                                     .tint(Color(.secondarySystemGroupedBackground)).foregroundStyle(Color.primary) // no color, like the add button
                             }
@@ -49,10 +52,7 @@ struct ListView: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if let chosen = selected {
-                Button {
-                    routines.filter { chosen.contains($0.id) }.forEach { delete($0, in: context) }
-                    selected = nil
-                } label: {
+                Button { ask(routines.filter { chosen.contains($0.id) }) } label: {
                     Image(systemName: "trash").font(.system(size: 20, weight: .semibold)).frame(width: 56, height: 56)
                 }
                 .buttonStyle(.plain).glassEffect(.clear.interactive(), in: .circle) // no color, like the add button
@@ -63,6 +63,17 @@ struct ListView: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: selected)
+        .alert(toDelete.count == 1 ? "Delete workout?" : "Delete \(toDelete.count) workouts?", isPresented: $asking) {
+            Button("Delete", role: .destructive) { delete(toDelete, in: context); selected = nil }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You cannot undo this.")
+        }
+    }
+
+    private func ask(_ routines: [Routine]) {
+        toDelete = routines
+        asking = true
     }
 }
 

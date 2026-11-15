@@ -71,6 +71,10 @@ import XCTest
         app.buttons["Hold for half a second to discard workout"].press(forDuration: 1)
         XCTAssert(shows(row))
         reveal("Delete").tap()
+        answer("Cancel")
+        XCTAssert(row.exists) // Cancel keeps the workout
+        reveal("Delete").tap()
+        answer("Delete")
         XCTAssert(row.waitForNonExistence(timeout: 5))
     }
 
@@ -89,6 +93,10 @@ import XCTest
 
         row.press(forDuration: 1)
         app.buttons["Delete selected"].tap()
+        answer("Cancel")
+        XCTAssert(row.isSelected) // Cancel keeps the workout and select mode
+        app.buttons["Delete selected"].tap()
+        answer("Delete")
         XCTAssert(row.waitForNonExistence(timeout: 5))
         XCTAssert(shows(app.buttons["New workout"])) // the delete closes select mode
     }
@@ -108,6 +116,13 @@ import XCTest
     private func type(_ text: String, into field: String) {
         app.textFields[field].tap()
         app.textFields[field].typeText(text)
+    }
+
+    /// Taps a button of the delete alert.
+    private func answer(_ button: String) {
+        XCTAssert(shows(app.alerts["Delete workout?"]))
+        app.alerts.buttons[button].tap()
+        XCTAssert(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
     }
 
     private func shows(_ element: XCUIElement) -> Bool {
