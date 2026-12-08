@@ -89,6 +89,18 @@ import XCTest
         XCTAssert(row.waitForNonExistence(timeout: 5))
     }
 
+    func testSwipeDeletesAnExerciseInTheEditView() {
+        saveRepsWorkout()
+        reveal("Edit").tap() // the edit workout view opens on the workout
+        let exercise = app.staticTexts["Squat"].firstMatch // the row of the added exercise
+        XCTAssert(shows(exercise))
+        exercise.swipeLeft()
+        XCTAssert(shows(app.buttons["Delete"]))
+        app.buttons["Delete"].tap()
+        XCTAssert(exercise.waitForNonExistence(timeout: 5))
+        XCTAssert(shows(app.staticTexts["NOTHING ADDED YET"]))
+    }
+
     func testLongPressSelectsWorkoutsAndDeleteRemovesThem() {
         saveRepsWorkout()
         row.press(forDuration: 1)

@@ -53,6 +53,18 @@ struct Form {
         }
     }
 
+    mutating func delete(_ exercise: Exercise) {
+        guard let index = items.firstIndex(where: { $0.id == exercise.id }) else { return }
+        items.remove(at: index)
+        if let editing {
+            if editing == index {
+                reset()
+            } else if editing > index {
+                self.editing = editing - 1
+            }
+        }
+    }
+
     mutating func reset() {
         draft = Draft(); editing = nil
     }

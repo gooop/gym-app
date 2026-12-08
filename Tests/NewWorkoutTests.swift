@@ -59,8 +59,8 @@ struct DraftTests {
     }
 
     @MainActor @Test func rowDetailListsAmountSetsAndRest() {
-        #expect(ExerciseRow(exercise: hang) {}.detail == "30 sec · 3 sets · rest 15 sec")
-        #expect(ExerciseRow(exercise: Exercise(name: "A", reps: 10)) {}.detail == "10 reps · 1 set")
+        #expect(ExerciseRow(exercise: hang, delete: {}) {}.detail == "30 sec · 3 sets · rest 15 sec")
+        #expect(ExerciseRow(exercise: Exercise(name: "A", reps: 10), delete: {}) {}.detail == "10 reps · 1 set")
     }
 
     @Test func moveKeepsTheGivenOrderAndAppendsWhenTheTargetIsGone() {
@@ -123,6 +123,21 @@ struct FormTests {
         var form = Form(items: [hang])
         form.edit(hang); form.reset()
         #expect(form.editing == nil && form.draft == Draft() && form.items.count == 1)
+    }
+
+    @Test func deleteRemovesTheExercise() {
+        var form = Form(items: [Exercise(name: "A", reps: 1), hang, Exercise(name: "C", reps: 1)])
+        form.delete(hang)
+        #expect(form.items.map(\.name) == ["A", "C"])
+    }
+
+    @Test func deleteAdjustsTheEditingIndexAndEndsTheEditOnTheExerciseItself() {
+        var form = Form(items: [Exercise(name: "A", reps: 1), hang, Exercise(name: "C", reps: 1)])
+        form.edit(hang)
+        form.delete(form.items[0])
+        #expect(form.editing == 0) // still the exercise being edited
+        form.delete(form.items[0])
+        #expect(form.editing == nil && form.items.count == 1)
     }
 
     @Test func commitOfAnInvalidDraftDoesNothing() {

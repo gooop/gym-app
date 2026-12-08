@@ -9,7 +9,11 @@ struct ExerciseList: View {
         ScrollView {
             VStack(spacing: rowSpacing) {
                 ForEach(form.items) { exercise in
-                    ExerciseRow(exercise: exercise) { form.edit(exercise) }
+                    ExerciseRow(exercise: exercise, delete: { form.delete(exercise) }) { form.edit(exercise) }
+                    .swipeActions { // the system does the full swipe: the haptic, then the action
+                        Button("Delete", systemImage: "trash") { form.delete(exercise) }.labelStyle(.iconOnly)
+                            .tint(.red)
+                    }
                     .fade(at: form.items.firstIndex { $0.id == exercise.id } ?? 0)
                 }
                 .reorderable() // hold and drag
@@ -28,11 +32,13 @@ struct ExerciseList: View {
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 110) // room to scroll the last card above the buttons
         }
         .scrollIndicators(.hidden)
+        .swipeActionsContainer() // one open row at a time; a scroll or a tap outside closes it
     }
 }
 
 struct ExerciseRow: View {
     let exercise: Exercise
+    let delete: () -> Void
     let edit: () -> Void
 
     var detail: String {
