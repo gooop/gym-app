@@ -108,6 +108,18 @@ import XCTest
         XCTAssert(shows(app.staticTexts["NOTHING ADDED YET"]))
     }
 
+    func testSelectInTheMoreMenuOpensSelectMode() {
+        saveRepsWorkout()
+        app.buttons["More"].tap()
+        XCTAssert(shows(app.buttons["About"]))
+        app.buttons["Select"].tap()
+        XCTAssert(shows(app.buttons["Done"]))
+        XCTAssertFalse(row.isSelected) // nothing is selected at the start
+        XCTAssertFalse(app.buttons["Delete selected"].isEnabled)
+        row.tap()
+        XCTAssert(row.isSelected)
+    }
+
     func testLongPressSelectsWorkoutsAndDeleteRemovesThem() {
         saveRepsWorkout()
         row.press(forDuration: 1)
