@@ -16,6 +16,13 @@ import XCTest
         app.launch()
     }
 
+    /// Launches on a list of workouts that fills the screen and more.
+    private func launchSeeded() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTest", "-seededList"]
+        app.launch()
+    }
+
     func testTimePickersSetTheTimeAndTheRestOfASavedWorkout() {
         app.buttons["New workout"].tap()
         type("2", into: "Sets (optional)")
@@ -110,6 +117,7 @@ import XCTest
         row.tap()
         XCTAssertFalse(row.isSelected) // a tap does not start the workout in select mode
         XCTAssertFalse(app.buttons["Delete selected"].isEnabled)
+        XCTAssertLessThan(app.buttons["Delete selected"].frame.maxX, app.frame.midX) // bottom left, away from Done
         app.buttons["Done"].tap()
         XCTAssert(shows(app.buttons["New workout"]))
         XCTAssertFalse(app.buttons["Delete selected"].exists)
@@ -130,6 +138,29 @@ import XCTest
         app.buttons["Delete"].tap()
         XCTAssert(row.waitForNonExistence(timeout: 5))
         XCTAssert(shows(app.buttons["New workout"])) // the delete closes select mode
+    }
+
+    /// The add button floats over the list, at the bottom right: a long list must not push it out of the way.
+    func testAddButtonSitsAtTheBottomRightAboveTheWorkouts() {
+        launchSeeded() // the list is longer than the screen
+        let bottom = app.frame.maxY
+        let button = app.buttons["New workout"]
+        XCTAssert(shows(button))
+        XCTAssertGreaterThanOrEqual(button.frame.minY, bottom * 0.8) // the bottom of the screen, under the workouts
+        XCTAssertLessThanOrEqual(button.frame.maxX, app.frame.maxX) // inside the screen
+        XCTAssertGreaterThanOrEqual(button.frame.minX, app.frame.maxX - 80) // the right corner, not the left
+
+        let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout 11'")).firstMatch
+        XCTAssert(shows(last))
+        XCTAssert(app.scrollViews.firstMatch.waitForExistence(timeout: 5))
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast) // to the end of the list
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        XCTAssertLessThanOrEqual(last.frame.maxY, button.frame.minY) // the last workout can be seen in full, above the button
+        XCTAssert(shows(app.buttons["More"]))
+
+        button.tap() // and it still starts a new workout from there
+        XCTAssert(shows(app.buttons["Save"]))
+        XCTAssert(shows(app.keyboards.firstMatch))
     }
 
     func testLongPressSelectsWhileTheFingerIsStillDown() {

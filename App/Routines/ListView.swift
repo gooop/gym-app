@@ -15,48 +15,40 @@ struct ListView: View {
     @Namespace private var glass
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Workouts").font(.system(size: 34, weight: .bold)).tracking(-0.8)
-                Spacer(minLength: 0)
-                Button {
-                    if selected == nil {
-                        new()
-                    } else {
-                        selected = nil
-                    }
-                } label: {
-                    Image(systemName: selected == nil ? "plus" : "checkmark").contentTransition(.symbolEffect(.replace))
-                        .font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+        ZStack(alignment: .bottomTrailing) {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Workouts").font(.system(size: 34, weight: .bold)).tracking(-0.8)
+                    Spacer(minLength: 0)
+                    moreButton
                 }
-                .buttonStyle(.plain)
-                .glassEffect(selected == nil ? .clear.interactive() : .clear.tint(Color.orange.opacity(0.26)).interactive(), in: .circle)
-                .accessibilityLabel(selected == nil ? "New workout" : "Done")
-            }
-            .padding(.top, 62).padding(.leading, 22).padding(.trailing, 20).padding(.bottom, 14)
+                .padding(.top, 62).padding(.leading, 22).padding(.trailing, 20).padding(.bottom, 14)
 
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    ForEach(routines) { routine in
-                        Button { tap(routine) } label: { RoutineRow(routine: routine, selected: selected?.contains(routine.id), pressed: pressed == routine.id) } // the button action is for VoiceOver: a touch goes to the tap gesture
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(selected?.contains(routine.id) == true ? .isSelected : [])
-                            .highPriorityGesture( // high priority: the button does not take the touch
-                                LongPressGesture(minimumDuration: selectHoldSeconds).exclusively(before: TapGesture().onEnded { tap(routine) }) // only one of the two: the release of a long press is not a tap
-                            )
-                            .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { pressed = $0 ? routine.id : nil }) // the pressed look, and the start of the hold timer
-                            .swipeActions { // the system does the full swipe: the haptic, then the first action
-                                Button("Delete", systemImage: "trash") { ask([routine]) }.labelStyle(.iconOnly)
-                                    .tint(.red) // no destructive role: the row must stay until the answer
-                                Button("Edit", systemImage: "pencil") { edit(routine) }.labelStyle(.iconOnly)
-                                    .tint(Color(.secondarySystemGroupedBackground)).foregroundStyle(Color.primary) // no color, like the add button
-                            }
+                ScrollView {
+                    LazyVStack(spacing: 12) {
+                        ForEach(routines) { routine in
+                            Button { tap(routine) } label: { RoutineRow(routine: routine, selected: selected?.contains(routine.id), pressed: pressed == routine.id) } // the button action is for VoiceOver: a touch goes to the tap gesture
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(selected?.contains(routine.id) == true ? .isSelected : [])
+                                .highPriorityGesture( // high priority: the button does not take the touch
+                                    LongPressGesture(minimumDuration: selectHoldSeconds).exclusively(before: TapGesture().onEnded { tap(routine) }) // only one of the two: the release of a long press is not a tap
+                                )
+                                .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { pressed = $0 ? routine.id : nil }) // the pressed look, and the start of the hold timer
+                                .swipeActions { // the system does the full swipe: the haptic, then the first action
+                                    Button("Delete", systemImage: "trash") { ask([routine]) }.labelStyle(.iconOnly)
+                                        .tint(.red) // no destructive role: the row must stay until the answer
+                                    Button("Edit", systemImage: "pencil") { edit(routine) }.labelStyle(.iconOnly)
+                                        .tint(Color(.secondarySystemGroupedBackground)).foregroundStyle(Color.primary) // no color, like the add button
+                                }
+                        }
                     }
+                    .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 110) // the last workout can scroll up clear of the add button
                 }
-                .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 44)
+                .scrollIndicators(.hidden)
+                .swipeActionsContainer() // one open row at a time; a scroll or a tap outside closes it
             }
-            .scrollIndicators(.hidden)
-            .swipeActionsContainer() // one open row at a time; a scroll or a tap outside closes it
+
+            addOrDone // over the list, at the bottom right: a long list scrolls under it
         }
         .overlay {
             if confirming { // a tap outside the expanded delete button closes it, and does no other thing
@@ -64,10 +56,10 @@ struct ListView: View {
                     .accessibilityLabel("Cancel").accessibilityAddTraits(.isButton)
             }
         }
-        .overlay(alignment: .bottomTrailing) {
+        .overlay(alignment: .bottomLeading) {
             if let chosen = selected {
                 GlassEffectContainer { // the two states have one glass ID: the system changes the trash button into the card, like the Photos app
-                    ZStack(alignment: .bottomTrailing) {
+                    ZStack(alignment: .bottomLeading) {
                         if confirming { // the card of the Photos app: the text, then a wide button with red text
                             VStack(alignment: .leading, spacing: 18) {
                                 Text(cannotBeUndone).font(.system(size: 17)).padding(.horizontal, 8)
@@ -89,7 +81,7 @@ struct ListView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, 20).padding(.bottom, 40)
+                .padding(.leading, 20).padding(.bottom, 40)
                 .transition(.scale.combined(with: .opacity))
             }
         }
@@ -108,6 +100,33 @@ struct ListView: View {
         } message: {
             Text(cannotBeUndone)
         }
+    }
+
+    private var moreButton: some View {
+        Button {} label: { // shortcut: does nothing, until it has a menu
+            Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.clear.interactive(), in: .circle)
+        .accessibilityLabel("More")
+    }
+
+    private var addOrDone: some View {
+        Button {
+            if selected == nil {
+                new()
+            } else {
+                selected = nil
+            }
+        } label: {
+            Image(systemName: selected == nil ? "plus" : "checkmark").contentTransition(.symbolEffect(.replace))
+                .font(.system(size: 20, weight: .semibold)).frame(width: 56, height: 56) // the size of the trash button
+        }
+        .buttonStyle(.plain)
+        .glassEffect(selected == nil ? .clear.interactive() : .clear.tint(Color.orange.opacity(0.26)).interactive(), in: .circle)
+        .accessibilityLabel(selected == nil ? "New workout" : "Done")
+        .padding(.trailing, 20).padding(.bottom, 40) // from the bottom of the screen, like the trash button
+        .ignoresSafeArea(.container, edges: .bottom)
     }
 
     private func tap(_ routine: Routine) {
