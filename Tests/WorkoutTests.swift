@@ -83,6 +83,20 @@ struct DoneTests {
     }
 }
 
+struct ActivityTests {
+    @Test func timedStepCountsDownAndRepStepDoesNot() {
+        let now = Date(timeIntervalSince1970: 0)
+        let timed = WorkoutActivity.ContentState(Step(kind: .rest, name: "Rest", secs: 30, reps: 0, set: 1, sets: 2), now: now)
+        #expect(timed.timer == now ... now.addingTimeInterval(30))
+        #expect(timed.isRest)
+        #expect(timed.setLabel == "Set 1 of 2")
+        let counted = WorkoutActivity.ContentState(Step(kind: .work, name: "Squat", secs: 0, reps: 5, set: 1, sets: 1), now: now)
+        #expect(counted.timer == nil)
+        #expect(counted.reps == 5)
+        #expect(counted.setLabel == nil)
+    }
+}
+
 @MainActor struct SessionTests {
     @Test func timedStepAdvancesWhenTimerEnds() {
         let session = Session(Routine(name: "T", exercises: [hang])) // first step: 30s hang

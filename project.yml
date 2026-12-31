@@ -5,6 +5,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: 1 # an app extension does not install without a version
     GENERATE_INFOPLIST_FILE: YES
     DEVELOPMENT_TEAM: S76FF4PW5J
 targets:
@@ -12,11 +14,25 @@ targets:
     type: application
     platform: iOS
     sources: [App]
+    dependencies: [{ target: LiveActivity }]
     settings:
       base:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         PRODUCT_BUNDLE_IDENTIFIER: com.example.GymApp
+  LiveActivity:
+    type: app-extension
+    platform: iOS
+    sources: [LiveActivity, App/Workout/WorkoutActivity.swift]
+    info:
+      path: LiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: GymApp
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.GymApp.LiveActivity
   GymAppTests:
     type: bundle.unit-test
     platform: iOS

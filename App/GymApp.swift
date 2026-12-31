@@ -1,3 +1,4 @@
+import ActivityKit
 import SwiftData
 import SwiftUI
 
@@ -17,6 +18,11 @@ struct GymApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .task { // an app that was killed during a workout leaves its live activity behind
+                    for activity in Activity<WorkoutActivity>.activities {
+                        await activity.end(nil, dismissalPolicy: .immediate)
+                    }
+                }
         }
         .modelContainer(store) // a UI test does not touch the saved workouts
     }

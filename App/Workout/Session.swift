@@ -1,3 +1,4 @@
+import ActivityKit
 import Foundation
 import Observation
 import UIKit
@@ -13,6 +14,7 @@ final class Session {
 
     private var endAt: Date?
     private var ticker: Task<Void, Never>?
+    private var activity: Activity<WorkoutActivity>?
 
     var current: Step? {
         steps[safe: index]
@@ -48,6 +50,11 @@ final class Session {
 
     func stop() {
         endAt = nil
+        if let activity {
+            nonisolated(unsafe) let activity = activity // ActivityKit does not mark it Sendable
+            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
+        activity = nil
         ticker?.cancel(); ticker = nil
         UIApplication.shared.isIdleTimerDisabled = false
     }
@@ -67,5 +74,25 @@ final class Session {
         endAt = secs > 0 ? now.addingTimeInterval(Double(secs)) : nil
         index = number
         remaining = Double(secs)
+        show(WorkoutActivity.ContentState(steps[number], now: now))
+    }
+
+    // shortcut: iOS suspends the app in the background, so the activity stays at 0:00 until the app opens again; push updates would fix it
+    private func show(_ state: WorkoutActivity.ContentState) {
+        let content = ActivityContent(state: state, staleDate: nil)
+        if let activity {
+            nonisolated(unsafe) let activity = activity
+            Task { await activity.update(content) }
+        } else {
+            activity = try? Activity.request(attributes: WorkoutActivity(), content: content) // throws if the user turned live activities off
+        }
+    }
+}
+
+extension WorkoutActivity.ContentState {
+    init(_ step: Step, now: Date) {
+        self.init(name: step.name, reps: step.reps, isRest: step.kind == .rest,
+                  setLabel: step.sets > 1 ? step.setLabel : nil,
+                  timer: step.secs > 0 ? now ... now.addingTimeInterval(Double(step.secs)) : nil)
     }
 }
