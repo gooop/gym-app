@@ -1,6 +1,6 @@
 name: GymApp
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: net.gooop
   deploymentTarget: { iOS: "27.0" }
 settings:
   base:
@@ -17,10 +17,14 @@ targets:
     dependencies: [{ target: LiveActivity }]
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: 1 # iPhone only
+        INFOPLIST_KEY_CFBundleDisplayName: Gain Time
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.GymApp
+        PRODUCT_BUNDLE_IDENTIFIER: net.gooop.GainTime
   LiveActivity:
     type: app-extension
     platform: iOS
@@ -28,13 +32,14 @@ targets:
     info:
       path: LiveActivity/Info.plist
       properties:
-        CFBundleDisplayName: GymApp
+        CFBundleDisplayName: Gain Time
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.GymApp.LiveActivity
+        TARGETED_DEVICE_FAMILY: 1
+        PRODUCT_BUNDLE_IDENTIFIER: net.gooop.GainTime.LiveActivity
   GymAppTests:
     type: bundle.unit-test
     platform: iOS
@@ -42,7 +47,7 @@ targets:
     dependencies: [{ target: GymApp }]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.GymAppTests
+        PRODUCT_BUNDLE_IDENTIFIER: net.gooop.GainTimeTests
   GymAppUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -50,7 +55,7 @@ targets:
     dependencies: [{ target: GymApp }]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.GymAppUITests
+        PRODUCT_BUNDLE_IDENTIFIER: net.gooop.GainTimeUITests
 schemes:
   GymApp:
     build: { targets: { GymApp: all } }
