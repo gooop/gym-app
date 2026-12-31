@@ -101,7 +101,8 @@ import XCTest
         reveal("Edit").tap() // the edit workout view opens on the workout
         let exercise = app.staticTexts["Squat"].firstMatch // the row of the added exercise
         XCTAssert(shows(exercise))
-        exercise.swipeLeft()
+        let start = exercise.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: -100, dy: 0))) // swipeLeft() on the narrow name is too short to always open the row
         XCTAssert(shows(app.buttons["Delete"]))
         app.buttons["Delete"].tap()
         XCTAssert(exercise.waitForNonExistence(timeout: 5))
