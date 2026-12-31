@@ -120,6 +120,15 @@ import XCTest
         XCTAssert(row.isSelected)
     }
 
+    func testAboutInTheMoreMenuOpensAModalThatDismissCloses() {
+        app.buttons["More"].tap()
+        app.buttons["About"].tap()
+        XCTAssert(shows(app.staticTexts["About placeholder."]))
+        XCTAssert(shows(app.buttons["Dismiss"]))
+        app.buttons["Dismiss"].tap()
+        XCTAssert(app.staticTexts["About placeholder."].waitForNonExistence(timeout: 5))
+    }
+
     func testLongPressSelectsWorkoutsAndDeleteRemovesThem() {
         saveRepsWorkout()
         row.press(forDuration: 1)
