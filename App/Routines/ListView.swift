@@ -93,7 +93,7 @@ struct ListView: View {
             guard let pressed, (try? await Task.sleep(for: .seconds(selectHoldSeconds))) != nil else { return } // the sleep throws when the finger goes up first
             selected = (selected ?? []).symmetricDifference([pressed])
         }
-        .sensoryFeedback(trigger: selected == nil) { _, closed in closed ? nil : .impact(weight: .medium) } // only when the long press opens select mode
+        .sensoryFeedback(trigger: selected == nil) { _, closed in closed ? nil : .impact(weight: .medium) } // only when select mode opens
         .alert("Delete workout?", isPresented: $asking) { // only the swipe asks here, for one workout
             Button("Delete", role: .destructive) { delete(toDelete, in: context); selected = nil }
             Button("Cancel", role: .cancel) {}
@@ -103,11 +103,14 @@ struct ListView: View {
     }
 
     private var moreButton: some View {
-        Button {} label: { // shortcut: does nothing, until it has a menu
+        Menu {
+            Button("Select", systemImage: "checkmark.circle") { selected = selected ?? [] } // in select mode it keeps the selection
+            Button("About", systemImage: "info.circle") {} // shortcut: does nothing, until there is an About screen
+        } label: {
             Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+                .glassEffect(.clear.interactive(), in: .circle) // on the label: the menu expands out of the glass
         }
         .buttonStyle(.plain)
-        .glassEffect(.clear.interactive(), in: .circle)
         .accessibilityLabel("More")
     }
 
