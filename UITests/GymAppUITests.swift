@@ -129,12 +129,10 @@ import XCTest
         XCTAssert(app.staticTexts["Thank you for downloading Gain Time!"].waitForNonExistence(timeout: 5))
     }
 
-    func testLongPressSelectsWorkoutsAndDeleteRemovesThem() {
+    func testSelectModeSelectsWorkoutsAndDeleteRemovesThem() {
         saveRepsWorkout()
-        row.press(forDuration: 1)
-        XCTAssert(shows(app.buttons["Done"])) // the add button is now the check mark
-        XCTAssertFalse(app.buttons["New workout"].exists)
-        XCTAssert(row.isSelected) // the release did not tap the row
+        select()
+        XCTAssertFalse(app.buttons["New workout"].exists) // the add button is now the check mark
         row.tap()
         XCTAssertFalse(row.isSelected) // a tap does not start the workout in select mode
         XCTAssertFalse(app.buttons["Delete selected"].isEnabled)
@@ -143,7 +141,7 @@ import XCTest
         XCTAssert(shows(app.buttons["New workout"]))
         XCTAssertFalse(app.buttons["Delete selected"].exists)
 
-        row.press(forDuration: 1)
+        select()
         app.buttons["Delete selected"].tap()
         XCTAssert(shows(app.staticTexts["This action cannot be undone"])) // the button expands
         XCTAssertFalse(app.alerts.firstMatch.exists) // no alert in select mode
@@ -184,22 +182,6 @@ import XCTest
         XCTAssert(shows(app.keyboards.firstMatch))
     }
 
-    func testLongPressSelectsWhileTheFingerIsStillDown() {
-        saveRepsWorkout()
-        var selectedInTheHold = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { selectedInTheHold = self.row.isSelected } // press() keeps the main queue in operation
-        row.press(forDuration: 3)
-        XCTAssert(selectedInTheHold) // the timeout selects, not the release
-        XCTAssert(row.isSelected)
-    }
-
-    func testFastSwipeOnAWorkoutDoesNotSelectIt() {
-        saveRepsWorkout()
-        row.swipeDown(velocity: .fast) // the finger moves before the select hold time
-        XCTAssert(app.buttons["New workout"].exists) // a scroll that starts on a workout is not a hold
-        XCTAssertFalse(app.buttons["Done"].exists)
-    }
-
     /// Saves "New Workout": 5 squats, 2 sets, no rest.
     private func saveRepsWorkout() {
         app.buttons["New workout"].tap()
@@ -210,6 +192,15 @@ import XCTest
         app.buttons["No rest"].tap()
         app.buttons["Save"].tap()
         XCTAssert(shows(row))
+    }
+
+    /// Opens select mode from the "More" menu, and selects the workout.
+    private func select() {
+        app.buttons["More"].tap()
+        app.buttons["Select"].tap()
+        XCTAssert(shows(app.buttons["Done"]))
+        row.tap()
+        XCTAssert(row.isSelected)
     }
 
     private func type(_ text: String, into field: String) {

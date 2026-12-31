@@ -12,7 +12,6 @@ struct ListView: View {
     @State private var toDelete: [Routine] = [] // the alert asks before these are deleted
     @State private var asking = false
     @State private var confirming = false // the delete button of select mode is expanded: the text and the Delete button
-    @State private var pressed: PersistentIdentifier? // the row under a finger
     @Namespace private var glass
 
     var body: some View {
@@ -28,13 +27,9 @@ struct ListView: View {
                 ScrollView {
                     LazyVStack(spacing: 12) {
                         ForEach(routines) { routine in
-                            Button { tap(routine) } label: { RoutineRow(routine: routine, selected: selected?.contains(routine.id), pressed: pressed == routine.id) } // the button action is for VoiceOver: a touch goes to the tap gesture
+                            Button { tap(routine) } label: { RoutineRow(routine: routine, selected: selected?.contains(routine.id)) }
                                 .buttonStyle(.plain)
                                 .accessibilityAddTraits(selected?.contains(routine.id) == true ? .isSelected : [])
-                                .highPriorityGesture( // high priority: the button does not take the touch
-                                    LongPressGesture(minimumDuration: selectHoldSeconds).exclusively(before: TapGesture().onEnded { tap(routine) }) // only one of the two: the release of a long press is not a tap
-                                )
-                                .onLongPressGesture(minimumDuration: 60, perform: {}, onPressingChanged: { pressed = $0 ? routine.id : nil }) // the pressed look, and the start of the hold timer
                                 .swipeActions { // the system does the full swipe: the haptic, then the first action
                                     Button("Delete", systemImage: "trash") { ask([routine]) }.labelStyle(.iconOnly)
                                         .tint(.red) // no destructive role: the row must stay until the answer
@@ -87,14 +82,8 @@ struct ListView: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: selected)
-        .animation(.smooth(duration: 0.3), value: pressed)
         .animation(.smooth(duration: 0.3), value: confirming)
         .onChange(of: selected) { confirming = false } // the end of select mode closes the expanded button
-        .task(id: pressed) { // a timer, because a phone ends the long press gesture only at the release
-            guard let pressed, (try? await Task.sleep(for: .seconds(selectHoldSeconds))) != nil else { return } // the sleep throws when the finger goes up first
-            selected = (selected ?? []).symmetricDifference([pressed])
-        }
-        .sensoryFeedback(trigger: selected == nil) { _, closed in closed ? nil : .impact(weight: .medium) } // only when select mode opens
         .alert("Delete workout?", isPresented: $asking) { // only the swipe asks here, for one workout
             Button("Delete", role: .destructive) { delete(toDelete, in: context); selected = nil }
             Button("Cancel", role: .cancel) {}
@@ -147,13 +136,11 @@ struct ListView: View {
     }
 }
 
-private let selectHoldSeconds = 0.15
 private let cannotBeUndone = "This action cannot be undone"
 
 struct RoutineRow: View {
     let routine: Routine
     var selected: Bool? // nil: not in select mode
-    var pressed = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -178,8 +165,6 @@ struct RoutineRow: View {
         }
         .padding(.leading, 22).padding(.trailing, 14)
         .frame(maxWidth: .infinity).frame(height: 96)
-        .background(Color.primary.opacity(pressed ? 0.12 : 0), in: .rect(cornerRadius: 30)) // lighter in dark mode, darker in light mode
         .card(30)
-        .scaleEffect(pressed ? 1.03 : 1)
     }
 }
