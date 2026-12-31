@@ -5,6 +5,7 @@ struct ListView: View {
     let start: (Routine) -> Void
     let new: () -> Void
     let edit: (Routine) -> Void
+    let about: () -> Void
     @Environment(\.modelContext) private var context
     @Query(sort: \Routine.created) private var routines: [Routine]
     @State private var selected: Set<PersistentIdentifier>? // nil: not in select mode
@@ -105,7 +106,7 @@ struct ListView: View {
     private var moreButton: some View {
         Menu {
             Button("Select", systemImage: "checkmark.circle") { selected = selected ?? [] } // in select mode it keeps the selection
-            Button("About", systemImage: "info.circle") {} // shortcut: does nothing, until there is an About screen
+            Button("About", systemImage: "info.circle", action: about)
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
                 .glassEffect(.clear.interactive(), in: .circle) // on the label: the menu expands out of the glass
