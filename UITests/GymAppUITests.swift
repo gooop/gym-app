@@ -123,10 +123,10 @@ import XCTest
     func testAboutInTheMoreMenuOpensAModalThatDismissCloses() {
         app.buttons["More"].tap()
         app.buttons["About"].tap()
-        XCTAssert(shows(app.staticTexts["About placeholder."]))
+        XCTAssert(shows(app.staticTexts["Thank you for downloading Gain Time!"]))
         XCTAssert(shows(app.buttons["Dismiss"]))
         app.buttons["Dismiss"].tap()
-        XCTAssert(app.staticTexts["About placeholder."].waitForNonExistence(timeout: 5))
+        XCTAssert(app.staticTexts["Thank you for downloading Gain Time!"].waitForNonExistence(timeout: 5))
     }
 
     func testLongPressSelectsWorkoutsAndDeleteRemovesThem() {
