@@ -10,6 +10,7 @@ struct AboutView: View {
                 Text("Thank you for downloading Gain Time!")
                 Text("Feedback or bug reports are welcome at [gooopbrand@gmail.com](mailto:gooopbrand@gmail.com)")
                 Text("Support the development, and see the roadmap at [gooop.github.io/gym-app](https://gooop.github.io/gym-app/) or donate directly on [ko-fi](https://ko-fi.com/gooop).")
+                Text("[Privacy policy](https://gooop.github.io/gym-app/privacy.html)")
                 Text("Copyright 2027 Gooop Ltd.").subtitle()
             }
             .tint(.orange) // the links
