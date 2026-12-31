@@ -202,6 +202,23 @@ import XCTest
         XCTAssertFalse(app.buttons["Delete"].exists)
     }
 
+    func testDragMovesAWorkoutInSelectMode() {
+        launchSeeded()
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout 0'")).firstMatch
+        let third = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout 2'")).firstMatch
+        XCTAssert(shows(third))
+        app.buttons["More"].tap()
+        app.buttons["Select"].tap()
+        XCTAssert(shows(app.buttons["Done"]))
+        first.press(forDuration: 1, thenDragTo: third, withVelocity: .slow, thenHoldForDuration: 1)
+        XCTAssertGreaterThan(first.frame.minY, app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout 1,'")).firstMatch.frame.minY)
+        XCTAssertFalse(first.isSelected) // a drag is not a tap
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "reordered"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// Saves "New Workout": 5 squats, 2 sets, no rest.
     private func saveRepsWorkout() {
         app.buttons["New workout"].tap()

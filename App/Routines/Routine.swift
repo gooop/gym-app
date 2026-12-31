@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 
 struct Exercise: Identifiable, Sendable, Codable {
     var id = UUID()
@@ -14,6 +15,7 @@ struct Exercise: Identifiable, Sendable, Codable {
     var name: String
     var exercises: [Exercise]
     var created = Date.now
+    var order = Int.max // the place in the list; a workout that was never moved goes last, by date
 
     init(name: String, exercises: [Exercise]) {
         self.name = name
@@ -37,6 +39,14 @@ struct Exercise: Identifiable, Sendable, Codable {
 }
 
 let repSeconds = 40 // assumed duration of a reps step
+
+/// Moves the workouts with `ids` in the list, and saves the new places.
+func move(_ routines: [Routine], ids: [Routine.ID], before: ReorderDifference<Routine.ID, ReorderableSingleCollectionIdentifier>.Destination.Position, in context: ModelContext) {
+    var sorted = routines
+    sorted.move(ids: ids, before: before)
+    sorted.enumerated().forEach { $1.order = $0 }
+    try? context.save() // shortcut: a failed save is silent, show an error when the app has an error UI
+}
 
 /// Saves at once: the autosave loses the delete if the app stops soon after.
 func delete(_ routines: [Routine], in context: ModelContext) {

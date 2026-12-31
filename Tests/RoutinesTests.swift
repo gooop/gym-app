@@ -38,6 +38,17 @@ struct RoutineTests {
         #expect(try open().fetch(FetchDescriptor<Routine>()).map(\.name) == ["Keep"])
     }
 
+    @Test func movedWorkoutsKeepTheirPlacesAndANewOneGoesLast() throws {
+        let context = try ModelContext(ModelContainer(for: Routine.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)))
+        let routines = ["A", "B", "C"].map { Routine(name: $0, exercises: [hang]) }
+        routines.forEach(context.insert)
+        move(routines, ids: [routines[2].id], before: .before(routines[0].id), in: context)
+        context.insert(Routine(name: "New", exercises: [hang]))
+        try context.save()
+        let sorted = FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.order), SortDescriptor(\.created)])
+        #expect(try context.fetch(sorted).map(\.name) == ["C", "A", "B", "New"])
+    }
+
     /// The estimate and expand() each know that the last rest is dropped; this keeps them the same.
     @Test func estimateAgreesWithTheExpandedSteps() {
         let exercises = [hang, Exercise(name: "A", reps: 5, restSecs: 100, sets: 4), hang]

@@ -7,7 +7,7 @@ struct ListView: View {
     let edit: (Routine) -> Void
     let about: () -> Void
     @Environment(\.modelContext) private var context
-    @Query(sort: \Routine.created) private var routines: [Routine]
+    @Query(sort: [SortDescriptor(\Routine.order), SortDescriptor(\Routine.created)]) private var routines: [Routine]
     @State private var selected: Set<PersistentIdentifier>? // nil: not in select mode
     @State private var toDelete: [Routine] = [] // the alert asks before these are deleted
     @State private var asking = false
@@ -42,6 +42,10 @@ struct ListView: View {
                                     }
                                 }
                         }
+                        .reorderable() // hold and drag
+                    }
+                    .reorderContainer(for: Routine.self, isEnabled: selected != nil) { difference in
+                        withAnimation { move(routines, ids: difference.sources, before: difference.destination.position, in: context) }
                     }
                     .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 110) // the last workout can scroll up clear of the add button
                 }
@@ -153,6 +157,9 @@ struct RoutineRow: View {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.system(size: 24))
                     .foregroundStyle(selected ? Color.orange : Color(.tertiaryLabel))
                     .accessibilityHidden(true) // the row has the selected trait
+                    .transition(.scale.combined(with: .opacity))
+                Image(systemName: "line.3.horizontal").font(.system(size: 18)).foregroundStyle(.secondary).frame(width: 28)
+                    .accessibilityHidden(true)
                     .transition(.scale.combined(with: .opacity))
             }
             VStack(alignment: .leading, spacing: 3) {
