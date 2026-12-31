@@ -182,6 +182,25 @@ import XCTest
         XCTAssert(shows(app.keyboards.firstMatch))
     }
 
+    func testSwipeDoesNotMoveAWorkoutInSelectMode() {
+        saveRepsWorkout()
+        select()
+        let rest = row.frame
+        var held = CGRect.zero
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { // press() keeps the main queue in operation
+            held = self.row.frame
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "mid-swipe"
+            shot.lifetime = .keepAlways
+            self.add(shot)
+        }
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 4)
+        XCTAssertEqual(held, rest) // the row stays under the finger
+        XCTAssertFalse(app.buttons["Edit"].exists)
+        XCTAssertFalse(app.buttons["Delete"].exists)
+    }
+
     /// Saves "New Workout": 5 squats, 2 sets, no rest.
     private func saveRepsWorkout() {
         app.buttons["New workout"].tap()

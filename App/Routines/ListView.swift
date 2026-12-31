@@ -30,11 +30,16 @@ struct ListView: View {
                             Button { tap(routine) } label: { RoutineRow(routine: routine, selected: selected?.contains(routine.id)) }
                                 .buttonStyle(.plain)
                                 .accessibilityAddTraits(selected?.contains(routine.id) == true ? .isSelected : [])
-                                .swipeActions { // the system does the full swipe: the haptic, then the first action
+                                .swipeActions {
                                     Button("Delete", systemImage: "trash") { ask([routine]) }.labelStyle(.iconOnly)
-                                        .tint(.red) // no destructive role: the row must stay until the answer
+                                        .tint(.red)
                                     Button("Edit", systemImage: "pencil") { edit(routine) }.labelStyle(.iconOnly)
-                                        .tint(Color(.secondarySystemGroupedBackground)).foregroundStyle(Color.primary) // no color, like the add button
+                                        .tint(Color(.secondarySystemGroupedBackground)).foregroundStyle(Color.primary)
+                                }
+                                .overlay { // there is no switch to turn a swipe off: in select mode this takes the touch, so the row cannot slide
+                                    if selected != nil {
+                                        Color.clear.contentShape(.rect).onTapGesture { tap(routine) }.accessibilityHidden(true) // VoiceOver uses the button
+                                    }
                                 }
                         }
                     }
